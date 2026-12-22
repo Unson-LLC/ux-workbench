@@ -1,0 +1,23 @@
+{
+  "name": "@unson/ux-workbench",
+  "version": "0.1.0",
+  "description": "Lay out UX options as working screens, let a person decide, and hand the decisions back to an AI.",
+  "type": "module",
+  "license": "MIT",
+  "author": "Unson LLC",
+  "repository": { "type": "git", "url": "git+https://github.com/Unson-LLC/ux-workbench.git" },
+  "bin": { "ux-workbench": "bin/ux-workbench.js" },
+  "exports": { ".": "./src/index.js" },
+  "files": ["bin", "src", "templates", "examples", "skills", "docs/*.md", "CHANGELOG.md"],
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "test": "npm run test:unit && npm run test:browser",
+    "test:unit": "node --test test/unit/*.test.js",
+    "test:browser": "playwright test",
+    "check:examples": "node bin/ux-workbench.js check examples/bike-shop && node bin/ux-workbench.js check examples/library-desk && node bin/ux-workbench.js check templates/basic",
+    "check:private": "node scripts/check-private.js",
+    "example": "node bin/ux-workbench.js serve examples/bike-shop",
+    "images": "node scripts/capture-images.js"
+  },
+  "devDependencies": { "@playwright/test": "1.56.1" }
+}

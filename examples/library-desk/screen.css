@@ -1,0 +1,31 @@
+/* 町の図書館の窓口。架空の館です。 */
+.screen{--g:#1f5c4a;--l:#d9e0dc;--m:#5d6a64;display:flex;flex-direction:column;color:#1c2824;font-size:16px;line-height:1.5}
+.screen header{flex:none;display:flex;align-items:center;justify-content:space-between;gap:16px;padding:20px 28px;border-bottom:1px solid var(--l)}
+.screen header strong{font-size:21px;font-weight:600}
+.screen .main{flex:1;min-height:0;overflow:auto;padding:8px 28px 20px}
+.screen .sub{color:var(--m)}
+.screen .ok{color:var(--g);font-weight:600}
+.screen input[type=search]{width:300px;height:44px;padding:0 14px;border:1px solid #9caaa3;border-radius:8px;background:#fff;user-select:text;-webkit-user-select:text}
+.screen table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+.screen th{height:40px;padding:0 10px 0 0;text-align:left;font-size:14px;font-weight:400;color:var(--m)}
+.screen td{height:54px;padding:0 10px 0 0;border-top:1px solid var(--l)}
+.screen td:last-child{width:170px}
+.screen label{display:inline-flex;align-items:center;gap:9px;min-height:44px;cursor:pointer}
+.screen label input{width:20px;height:20px;accent-color:var(--g)}
+.screen h4{margin:16px 0 2px;font-size:16px;font-weight:600}
+.screen footer{flex:none;padding:14px 28px 18px;border-top:1px solid var(--l);text-align:right}
+.screen .go{min-height:48px;padding:0 24px;border:0;border-radius:8px;background:var(--g);color:#fff;font-weight:600}
+.screen .go:disabled{background:#e3e8e5;color:#5d6a64}
+.screen .line{min-height:44px;padding:0 16px;border:1px solid #9caaa3;border-radius:8px;background:#fff}
+.screen[data-frame="phone"] header{justify-content:center;padding:18px 20px}
+.screen[data-frame="phone"] header strong{font-size:17px}
+.screen[data-frame="phone"] .main{padding:24px 24px 0}
+.screen[data-frame="phone"] footer{padding:14px 24px 24px;border-top:0}
+.screen[data-frame="phone"] .go{width:100%}
+.screen .hello{margin:0 0 18px;font-size:23px;font-weight:600;line-height:1.4}
+.screen .book{padding:18px;border-radius:12px;background:#e8f1ed;font-weight:600}
+.screen .big{margin:4px 0;font-size:30px;font-weight:600;letter-spacing:-.01em}
+.screen .days{display:flex;gap:6px;margin:10px 0 12px;padding:0;list-style:none}
+.screen .days li{flex:1;padding:9px 0;border:1px solid var(--g);border-radius:10px;text-align:center;font-size:13px}
+.screen .days b{display:block;font-size:20px;font-weight:600}
+.screen .days .shut{border-color:var(--l);background:#f1f4f2;color:#69756f}

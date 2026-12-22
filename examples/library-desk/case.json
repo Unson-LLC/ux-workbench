@@ -1,0 +1,75 @@
+{
+  "schema": "uxw.case/1",
+  "id": "library-desk",
+  "version": "1",
+  "title": "予約本の連絡",
+  "labels": { "confirmed": "窓口の記録で確認" },
+  "frames": {
+    "desk": { "width": 960, "height": 600, "radius": 12 },
+    "phone": { "width": 360, "height": 600, "radius": 34 }
+  },
+  "facts": [
+    { "id": "missed", "short": "電話がつながらない", "text": "昼にかけた電話の半分は、つながらずにかけ直している。", "source": "窓口の記録1週間分", "status": "confirmed" },
+    { "id": "mail", "short": "メールなら読む", "text": "予約した人の多くは、メールならその日のうちに読む。", "source": "職員2人の話。件数は未確認", "status": "hypothesis" },
+    { "id": "late", "short": "期限を過ぎて来る", "text": "取り置きの期限を勘違いして、過ぎてから来る人がいる。", "source": "窓口の聞き取り。回数は未確認", "status": "hypothesis" }
+  ],
+  "scope": [
+    { "id": "notify", "who": "職員", "short": "戻った本を知らせる", "text": "予約の本が戻ったら、待っている人に知らせる", "in": true },
+    { "id": "call", "who": "職員", "short": "電話へ回す", "text": "メールのない人だけを、電話の一覧へ回す", "in": true },
+    { "id": "extend", "who": "予約した人", "short": "期限を延ばす", "text": "取りに行けないとき、自分で期限を延ばす", "in": false }
+  ],
+  "questions": [
+    {
+      "id": "sender", "stage": "up", "nav": "送り手", "title": "連絡を誰が送るか",
+      "flow": {
+        "lanes": [{ "label": "仕組み", "style": "muted" }, { "label": "職員", "style": "solid" }],
+        "goneLabel": "職員からなくなる仕事"
+      },
+      "current": {
+        "line": "本が1冊戻るたびに、職員が電話をかける。",
+        "note": "黒い箱が、職員の手がかかるところ",
+        "steps": [{ "lane": 1, "text": "予約の札を見る" }, { "lane": 1, "text": "電話する" }, { "lane": 1, "text": "出ないとき\nかけ直す", "rare": true }]
+      },
+      "options": [
+        {
+          "id": "auto", "name": "自動で送る", "line": "職員は本を読み取るだけになる。誤って読み取った本の連絡も出る。", "needs": ["mail"],
+          "steps": [{ "lane": 1, "text": "本を読み取る" }, { "lane": 0, "text": "すぐに送る" }, { "lane": 1, "text": "メールのない\n人だけ電話", "rare": true }],
+          "gone": ["電話する", "かけ直す"]
+        },
+        {
+          "id": "check", "name": "見てから送る", "line": "まとめて確かめてから出せる。送り忘れると、その日は届かない。", "needs": ["mail"], "recommended": true,
+          "steps": [{ "lane": 1, "text": "本を読み取る" }, { "lane": 0, "text": "連絡先を並べる" }, { "lane": 1, "text": "確かめて送る" }, { "lane": 1, "text": "メールのない\n人だけ電話", "rare": true }],
+          "gone": ["かけ直す"]
+        }
+      ]
+    },
+    {
+      "id": "list", "stage": "down", "nav": "並べ方", "title": "連絡する人をどう並べるか", "frame": "desk",
+      "options": [
+        { "id": "table", "name": "1つの表にする", "line": "全員を見比べられる。電話が要る人は、印を探して見つける。" },
+        { "id": "split", "name": "連絡の方法で分ける", "line": "電話が要る人がすぐ分かる。全体の順番は見えにくい。", "recommended": true }
+      ]
+    },
+    {
+      "id": "limit", "stage": "down", "nav": "期限の伝え方", "title": "取り置きの期限をどう伝えるか", "frame": "phone",
+      "options": [
+        { "id": "date", "name": "日付で書く", "line": "予定表と照らし合わせやすい。休館日には気づけない。" },
+        { "id": "days", "name": "残りの日数で書く", "line": "急ぐかどうかがすぐ分かる。後で読むと日がずれる。" },
+        { "id": "open", "name": "開館日を並べる", "line": "来られる日を選べる。場所は取る。", "recommended": true }
+      ]
+    }
+  ],
+  "base": { "title": "いまの画面", "line": "本ごとに並び、誰に連絡したかは紙に書いている。", "frame": "desk" },
+  "result": {
+    "title": "決まった形",
+    "screens": [
+      { "id": "staff", "line": "職員の画面", "frame": "desk" },
+      { "id": "reader", "line": "予約した人に届く連絡", "frame": "phone" }
+    ]
+  },
+  "rules": [
+    { "when": { "pick": { "limit": "days", "sender": "check" } }, "text": "「{sender}」では送るのが遅れることがあり、残りの日数がずれて届く。" },
+    { "when": { "pick": { "list": "split" }, "scope": { "call": false } }, "text": "「{list}」には電話の一覧が要るが、今回の範囲に入っていない。" },
+    { "when": { "scope": { "notify": false } }, "text": "連絡そのものが範囲から外れている。" }
+  ]
+}

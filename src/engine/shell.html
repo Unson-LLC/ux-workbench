@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta http-equiv="Content-Security-Policy" content="{{csp}}">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="generator" content="ux-workbench {{version}}">
+<title>{{title}} — UX Workbench</title>
+<style>
+{{css}}
+</style>
+</head>
+<body>
+<main id="uxw-view" aria-label="案を並べた作業面"><div id="uxw-world"><svg id="uxw-wires" width="1" height="1" aria-hidden="true"></svg><div id="uxw-items"></div></div></main>
+<nav class="uxw-bar" id="uxw-nav" aria-label="表示する場所"></nav>
+<button class="uxw-bar" id="uxw-send"></button>
+<div class="uxw-bar" id="uxw-status" role="status" hidden><span></span><div></div></div>
+<div class="uxw-bar" id="uxw-step"><button data-go="-1" aria-label="前の案">‹</button><span></span><button data-go="1" aria-label="次の案">›</button></div>
+<div class="uxw-bar" id="uxw-dock"><canvas id="uxw-map" width="352" height="296" aria-label="全体の中の現在位置"></canvas><div id="uxw-zoom"><button data-z="-1" aria-label="縮小">−</button><output></output><button data-z="1" aria-label="拡大">＋</button></div></div>
+<dialog class="uxw-dialog" id="uxw-memo" aria-labelledby="uxw-memo-title"><h3 id="uxw-memo-title"></h3><p></p><textarea aria-label="メモ"></textarea><div class="uxw-row"><button data-close>やめる</button><button class="uxw-main" data-ok>残す</button></div></dialog>
+<dialog class="uxw-dialog" id="uxw-result" aria-labelledby="uxw-result-title"><h3 id="uxw-result-title">AIに渡す結果</h3><p>あなたが決めたことだけが入ります。</p><div class="uxw-tabs"><button data-format="text">文章</button><button data-format="json">JSON</button></div><textarea id="uxw-out" readonly aria-label="結果"></textarea><div class="uxw-row"><button class="uxw-left" id="uxw-wipe">判断をすべて消す</button><button data-close>閉じる</button><button class="uxw-main" id="uxw-copy">コピー</button></div></dialog>
+<script type="application/json" id="uxw-case">{{case}}</script>
+<script>
+{{engine}}
+</script>
+<script>
+{{screen}}
+</script>
+</body>
+</html>
