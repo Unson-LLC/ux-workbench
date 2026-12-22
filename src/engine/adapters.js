@@ -37,7 +37,7 @@ export function localAdapter(data, getStorage) {
  * onChange は、つながり方が変わったときに呼ばれる。
  */
 export function hostAdapter(data, { self, parent, onChange = () => {}, timeout = REPLY_TIMEOUT }) {
-  let port = null, revision = null, readOnly = true, user = "", stopped = null, count = 0;
+  let port = null, revision = null, readOnly = true, user = "", stopped = null, count = 0, hostStatus = false;
   const waiting = new Map();
   let label = "埋め込み先の返事を待っています", connected = false;
 
@@ -58,7 +58,7 @@ export function hostAdapter(data, { self, parent, onChange = () => {}, timeout =
     } else if (message.type === "uxw.error") {
       const code = ["conflict", "forbidden", "invalid", "unavailable"].includes(message.code) ? message.code : "unavailable";
       if (code === "conflict" && waiting.has(message.requestId)) stopped = "conflict";
-      settle(message.requestId, { ok: false, code, message: typeof message.message === "string" ? message.message.slice(0, 200) : "" });
+      settle(message.requestId, { ok: false, code, told: true, message: typeof message.message === "string" ? message.message.slice(0, 200) : "" });
     }
   }
 
@@ -77,6 +77,8 @@ export function hostAdapter(data, { self, parent, onChange = () => {}, timeout =
       port.onmessage = receive;
       revision = m.revision ?? null;
       readOnly = m.readOnly === true;
+      hostStatus = m.hostStatus === true;
+      if (Number.isFinite(m.saveTimeoutMs)) timeout = Math.min(Math.max(m.saveTimeoutMs, 1000), 120000);
       user = typeof m.user?.label === "string" ? m.user.label.slice(0, 80) : "";
       connected = true;
       label = readOnly ? "閲覧のみ" : "埋め込み先に保存";
@@ -89,6 +91,7 @@ export function hostAdapter(data, { self, parent, onChange = () => {}, timeout =
   return {
     kind: "host",
     get readOnly() { return readOnly; },
+    get hostStatus() { return hostStatus; },
     load: () => loaded,
     save(decisions) {
       if (!port) return Promise.resolve({ ok: false, code: "unavailable", message: label });
@@ -98,9 +101,11 @@ export function hostAdapter(data, { self, parent, onChange = () => {}, timeout =
       return new Promise(resolve => {
         const requestId = "r" + ++count;
         const timer = setTimeout(() => {
-          // 遅れて届いた返事の版は受け取れるように、待ちは残す
+          // 遅れて届いた返事も受け取れるように、待ちは残す
           const entry = waiting.get(requestId);
-          if (entry) entry.resolve({ ok: false, code: "unavailable", message: "返事がありません" });
+          if (!entry) return;
+          const late = new Promise(done => { entry.resolve = done; });
+          resolve({ ok: false, code: "unavailable", message: "返事がありません", late });
         }, timeout);
         waiting.set(requestId, { resolve, timer });
         port.postMessage({ type: "uxw.save", requestId, baseRevision: revision, decisions });
@@ -112,17 +117,20 @@ export function hostAdapter(data, { self, parent, onChange = () => {}, timeout =
 
 /** 保存を1件ずつ送る。待つ間の変更は次の1回にまとめる。 */
 export function createSaver(adapter, read, notify) {
-  let running = false, dirty = false;
+  let running = false, dirty = false, answer = null;
+  const tell = a => notify(a.ok ? { state: "saved" } : { state: "failed", code: a.code, message: a.message, told: a.told === true });
   async function run() {
     running = true;
-    let answer;
     do {
       dirty = false;
       notify({ state: "saving" });
       answer = await adapter.save(structuredClone(read()));
     } while (dirty && answer.code !== "conflict");
     running = false;
-    notify(answer.ok ? { state: "saved" } : { state: "failed", code: answer.code, message: answer.message });
+    tell(answer);
+    // 待ちきれなかった保存の返事が後から届いたら、その間に次を送っていない限り、表示を実際に合わせる
+    const shown = answer;
+    shown.late?.then(next => { if (!running && answer === shown) { answer = next; tell(next); } });
   }
   return { request() { dirty = true; if (!running) run(); } };
 }

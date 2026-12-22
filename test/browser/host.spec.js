@@ -42,6 +42,35 @@ test("返事が来るまで「保存しました」と出さない", async ({ pa
   await expect(w.status).toHaveText("保存しました");
 });
 
+test("待ちきれなかった保存が後から済んだら、「保存しました」に直す", async ({ page, site }) => {
+  const w = await open(page, site, { mode: "hold", init: { saveTimeoutMs: 1000 } });
+  await w.go("diff"); await w.pick("diff.pair");
+  await expect(w.status).toContainText("返事がありません");
+  await page.evaluate(() => { host.mode = "ok"; host.release(); });
+  await expect(w.status).toHaveText("保存しました");
+  await w.go("undo"); await w.pick("undo.ask");
+  await expect.poll(() => page.evaluate(() => host.store.decisions.pick.undo)).toBe("ask");
+});
+
+test("埋め込み先が状態を出すときは、重ねて出さず、失敗したときの操作だけを出す", async ({ page, site }) => {
+  const w = await open(page, site, { init: { hostStatus: true } });
+  await expect(w.status).toBeHidden();
+  await w.go("diff"); await w.pick("diff.pair");
+  await expect.poll(() => page.evaluate(() => host.store.decisions?.pick.diff)).toBe("pair");
+  await expect(w.status).toBeHidden();
+  await page.evaluate(() => { host.mode = "unavailable"; });
+  await w.go("undo"); await w.pick("undo.ask");
+  await expect(w.status).toContainText("この画面に残っています");
+  await expect(w.status).not.toContainText("保存できていません");
+  await page.evaluate(() => { host.mode = "ok"; });
+  await w.frame.getByRole("button", { name: "もう一度保存" }).click();
+  await expect(w.status).toBeHidden();
+  await page.evaluate(() => { host.store.revision = "ほかの人"; });
+  await w.go("pick"); await w.pick("pick.week");
+  await expect(w.status).toContainText("先に結果をコピーしてください");
+  await expect(w.status).not.toContainText("ほかの人が先に保存しました");
+});
+
 test("失敗しても判断は残り、もう一度保存できる", async ({ page, site }) => {
   const w = await open(page, site, { mode: "unavailable" });
   await w.go("diff"); await w.pick("diff.pair");

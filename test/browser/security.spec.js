@@ -1,3 +1,4 @@
+import { createSocket } from "node:dgram";
 import { cp, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -45,6 +46,29 @@ test("組み立て済みHTMLの中から、外部と通信できず、差し込�
   expect(got).toEqual({ tried: "止まった", image: "error", injected: undefined });
   expect(watch.problems.every(p => /Content Security Policy/.test(p))).toBe(true);
   watch.problems.length = 0;   // ここでは、止めた記録が console に出るのが正しい
+});
+
+test("案件のコードから WebRTC で外部へ送れない。同じスクリプトを別の枠で動かしても送れない", async ({ page, site, watch }) => {
+  let hits = 0;
+  const receiver = createSocket("udp4", () => { hits++; });
+  await new Promise(done => receiver.bind(0, "127.0.0.1", done));
+  const send = `(async () => { const p = new RTCPeerConnection({ iceServers: [{ urls: "stun:127.0.0.1:${receiver.address().port}" }] }); p.createDataChannel("x"); await p.setLocalDescription(await p.createOffer()); })().catch(e => { window.stopped = e.name; });`;
+  // 対照: 消していないページからは届く。届かない環境なら、この試験は何も確かめていない
+  site.pages["/unlocked"] = `<!DOCTYPE html><link rel="icon" href="data:,"><script>${send}</script>`;
+  await page.goto(`${site.url}/unlocked`);
+  await expect.poll(() => hits).toBeGreaterThan(0);
+  site.pages["/webrtc"] = await variant(() => {}, `\n${send}
+if (location.href !== "about:srcdoc") { const f = document.createElement("iframe"); f.srcdoc = "<script>" + document.currentScript.textContent + "<" + "/script>"; f.onload = () => { window.nested = true; }; document.body.append(f); }`);
+  await page.goto(`${site.url}/webrtc`);
+  await page.waitForFunction(() => window.nested);
+  hits = 0;
+  const inner = page.frames().find(f => f.url() === "about:srcdoc");
+  expect(await page.evaluate(() => window.stopped)).toBe("ReferenceError");
+  expect(await inner.evaluate(() => typeof RTCPeerConnection)).toBe("undefined");
+  await page.waitForTimeout(1000);
+  expect(hits).toBe(0);
+  receiver.close();
+  watch.problems.length = 0;   // 枠の中では道具がないので、案件のコードが例外を出すのが正しい
 });
 
 test("画面コードが例外を出しても、道具は動き続ける", async ({ page, site, watch }) => {

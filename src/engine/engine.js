@@ -46,19 +46,22 @@ function start(data) {
     invalid: "保存できていません。内容が受け付けられませんでした。",
     unavailable: "保存できていません。"
   };
+  // 埋め込み先が保存の状態を出すときは、同じことを重ねず、ここでできることだけを出す
+  const KEPT = "ここでの判断は、この画面に残っています。", KEPT_CONFLICT = "ここでの判断はこの画面にだけ残っています。開き直すと消えるので、先に結果をコピーしてください。";
   let notice = "";
   function showStatus() {
     const { connected, label } = adapter.status();
     let text = "", alert = false, buttons = [];
     if (saving?.state === "failed") {
       alert = true;
-      text = FAILED[saving.code] + (saving.message && saving.code !== "conflict" ? `（${saving.message}）` : "");
+      text = adapter.hostStatus && saving.told ? (saving.code === "conflict" ? KEPT_CONFLICT : KEPT)
+        : FAILED[saving.code] + (saving.message && saving.code !== "conflict" ? `（${saving.message}）` : "");
       buttons = [["copy", "結果をコピー"]];
       if (saving.code !== "conflict") buttons.unshift(["retry", "もう一度保存"]);
     } else if (notice) { alert = true; text = notice; buttons = [["dismiss", "閉じる"]]; }
     else if (adapter.kind === "host") {
       if (!ready) { alert = true; text = label + "。つながるまで、判断は入れられません。"; }
-      else text = !connected || adapter.readOnly ? label : ({ saving: "保存しています", saved: "保存しました" })[saving?.state] ?? label;
+      else if (!connected || !adapter.hostStatus) text = !connected || adapter.readOnly ? label : ({ saving: "保存しています", saved: "保存しました" })[saving?.state] ?? label;
     }
     statusBox.hidden = !text;
     document.body.classList.toggle("has-status", !!text && !alert);

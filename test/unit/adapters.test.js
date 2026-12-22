@@ -87,3 +87,25 @@ test("saver: 待つ間の変更は次の1回にまとめ、最後の内容を送
   assert.deepEqual(seen, [0, 2]);
   assert.deepEqual(notes, ["saving", "saving", "saved"]);
 });
+
+test("saver: 遅れて届いた返事に表示を合わせる。次を送った後なら合わせない", async () => {
+  const notes = [], late = []; let next = 0;
+  const saver = createSaver({ save: async () => (next++ === 1 ? { ok: true } : { ok: false, code: "unavailable", message: "", late: new Promise(r => late.push(r)) }) }, () => ({}), s => notes.push(s.state));
+  saver.request(); await until(() => notes.length === 2);
+  saver.request(); await until(() => notes.length === 4);
+  late[0]({ ok: false, code: "conflict", message: "" });
+  saver.request(); await until(() => notes.length === 6);
+  late[1]({ ok: true }); await until(() => notes.length === 7);
+  assert.deepEqual(notes, ["saving", "failed", "saving", "saved", "saving", "failed", "saved"]);
+});
+
+test("host: 待つ時間と、状態を出すのはどちらかを、埋め込み先から受け取る", async t => {
+  const h = setup({ timeout: 20 }); t.after(h.close);
+  assert.equal(h.adapter.hostStatus, false);
+  h.init({ saveTimeoutMs: 60000, hostStatus: true });
+  assert.equal(h.adapter.hostStatus, true);
+  const save = h.adapter.save(decisions({})); await until(() => h.got.length === 1);
+  await new Promise(r => setTimeout(r, 60));
+  h.reply({ type: "uxw.saved", requestId: h.got[0].requestId, revision: "r8" });
+  assert.deepEqual(await save, { ok: true, revision: "r8" });
+});

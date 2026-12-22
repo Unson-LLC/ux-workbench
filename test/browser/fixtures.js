@@ -22,7 +22,7 @@ addEventListener("message", e => {
     if (host.mode === "hold") { host.release = () => answer(s); return; }
     answer(s);
   };
-  frame.contentWindow.postMessage({ type: "uxw.init", protocol: 1, caseId: host.caseId ?? new URL(frame.src).pathname.slice(1), caseVersion: "1", decisions: host.store.decisions, revision: host.store.revision, readOnly: host.readOnly, user: { label: "担当" } }, "*", [c.port2]);
+  frame.contentWindow.postMessage({ type: "uxw.init", protocol: 1, caseId: host.caseId ?? new URL(frame.src).pathname.slice(1), caseVersion: "1", decisions: host.store.decisions, revision: host.store.revision, readOnly: host.readOnly, user: { label: "担当" }, ...host.init }, "*", [c.port2]);
 });
 function answer(s) {
   if (!["ok", "hold"].includes(host.mode)) return port.postMessage({ type: "uxw.error", requestId: s.requestId, code: host.mode, message: "" });

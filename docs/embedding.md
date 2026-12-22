@@ -16,7 +16,7 @@
 1. 埋め込み先は、`src` を設定する前に `message` を待ち始めます。
 2. iframe → 親: `{ type: "uxw.ready", protocol: 1 }`。1回だけ送ります。
 3. 親は `event.source === iframe.contentWindow` を確かめ、`MessageChannel` の port を1つ付けて返します。
-   `{ type: "uxw.init", protocol: 1, caseId, caseVersion, decisions, revision, readOnly, user: { label } }`
+   `{ type: "uxw.init", protocol: 1, caseId, caseVersion, decisions, revision, readOnly, user: { label }, saveTimeoutMs?, hostStatus? }`
 4. 以後は port だけを使います。
 
 | 向き | 内容 |
@@ -27,6 +27,8 @@
 
 - `decisions` は [判断の形](case-format.md#4-判断decisions)。まだなければ `null`。
 - `revision` は、渡した `decisions` の版。iframe は中身を解釈せず、次の `baseRevision` としてそのまま返します。まだなければ `null`。
+- `saveTimeoutMs`（省略可、1000〜120000）は、iframe が保存の返事を待つ時間。省くと15秒です。埋め込み先が保存を打ち切る時間より長くすると、両方の表示が食い違いません。
+- `hostStatus: true`（省略可）は、保存の状態を埋め込み先が表示するという印です。iframe は状態を重ねて出さず、失敗したときの「もう一度保存」「結果をコピー」だけを出します。
 - `code` は `conflict`（ほかの人が先に保存した）、`forbidden`、`invalid`、`unavailable`。
 - `caseId` か `caseVersion` が組み立て済みHTMLと違うとき、iframe は判断を受け付けません。
 - 知らない `type` は、どちらの側も捨てます。
@@ -35,10 +37,12 @@
 
 - 「保存しました」と出すのは `uxw.saved` を受けた後だけです。
 - 失敗しても入力は残り、「保存できていません」と出ます。`conflict` の後は自動でも手動でも上書きせず、開き直すまで保存を止めます。開き直すと手元の判断は消えるので、その表示から結果をコピーできます。
+- 待つ時間を過ぎると「保存できていません」と出ます。その後に返事が届けば、次の保存を送っていない限り、表示をその返事に合わせます。
 - 保存は1件ずつ送ります。返事を待つ間の変更は、次の1回にまとめます。
 
 ## 埋め込み先の責任
 
 - 受け取った内容を、形、大きさ（256KBまで）、案件IDで検査してから保存する。Node なら `validateDecisions` が使えます。
+- 保存は済んだのに返事だけが失われたとき、次の保存は古い `baseRevision` で届きます。保存先の中身がこの画面の送った内容と同じかを確かめ、自分の保存を `conflict` にしない。
 - 認証、権限、組織の境界、監査。
 - トークン、メールアドレス、内部IDを iframe に渡さない。
