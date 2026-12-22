@@ -1,0 +1,26 @@
+name: Publish to npm
+
+# main にある commit だけを、手動で公開する。鍵は置かず、npm の Trusted Publishing を使う。
+on:
+  workflow_dispatch:
+permissions: {}
+concurrency:
+  group: npm-publish
+  cancel-in-progress: false
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - uses: actions/setup-node@39370e3970a6d050c480ffad4ff0ed4d3fdee5af # v4.1.0
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+      - run: npm run test:unit
+      - run: npm run check:examples
+      - run: npm publish --access public
