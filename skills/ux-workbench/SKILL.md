@@ -9,6 +9,8 @@ description: UXの案を、操作できる画面として並べ、人に選ん�
 
 形の正本は `docs/case-format.md`。手本は `examples/bike-shop`（スマホ、問い5つ）と `examples/library-desk`（PC、問い3つ）。書く前に両方の `case.json` を読みます。
 
+道具のリポジトリの中では、`npx @unson/ux-workbench` の代わりに `node bin/ux-workbench.js` を使えます。
+
 ## 手順
 
 ### 1. 事実を集める
