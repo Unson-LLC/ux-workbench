@@ -48,8 +48,6 @@ npx @unson/ux-workbench serve my-case             # 手元で開く。直した�
 npx @unson/ux-workbench build my-case -o out.html # 1つのHTMLにまとめる
 ```
 
-npm にはまだ公開していません。それまでは、このフォルダで `npx @unson/ux-workbench` を `node bin/ux-workbench.js` に読み替えてください。
-
 案件は `case.json`（事実、範囲、問いと案、確認の規則）、`screen.js`（画面と操作）、`screen.css`（見た目）の3つです。書き方は [docs/case-format.md](docs/case-format.md) にあります。
 
 AIに頼むなら、`skills/ux-workbench` をエージェントのスキルの置き場所に入れて、「〇〇の画面の案を UX Workbench で並べて」と伝えます。
