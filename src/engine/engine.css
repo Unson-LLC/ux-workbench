@@ -64,9 +64,11 @@ button:disabled{cursor:default}
 .uxw-fact .uxw-kind.is-hyp{color:var(--uxw-ink)}
 .uxw-fact .uxw-kind.is-hyp::before{content:"";display:inline-block;width:9px;height:9px;border:1.5px dashed var(--uxw-ink);border-radius:50%;margin-right:6px}
 .uxw-short{display:none;font-weight:600;line-height:1.35}
-.is-far .uxw-fact .uxw-long,.is-far .uxw-fact .uxw-src,.is-far .uxw-fact .uxw-kind{display:none}.is-far .uxw-short{display:block}
-.is-far [data-h=fact] .uxw-state,.is-far [data-h=scope] .uxw-state{display:none}
+.is-small .uxw-fact .uxw-long,.is-small .uxw-fact .uxw-src,.is-small .uxw-fact .uxw-kind{display:none}.is-small .uxw-short{display:block}
+.is-small [data-h=fact] .uxw-state,.is-small [data-h=scope] .uxw-state{display:none}
 .is-mid .uxw-fact .uxw-long,.is-mid .uxw-fact .uxw-kind{display:block}.is-mid .uxw-fact .uxw-long{--uxw-s:12.5px}.is-mid .uxw-fact .uxw-short{display:none}
+.is-mid.is-tight .uxw-sheet.uxw-fact{padding:12px}.is-mid.is-tight .uxw-fact .uxw-long{--uxw-s:12px;line-height:1.35}.is-mid.is-tight .uxw-fact .uxw-kind{line-height:1.2}
+.is-small.is-focus [data-b]:not(.is-here) .uxw-under{display:none}
 .is-far .is-up .uxw-name .uxw-nm{display:inline}
 .uxw-opt.is-later .uxw-frame{opacity:.45}
 .uxw-two button[aria-pressed=true]{background:var(--uxw-ink);border-color:var(--uxw-ink);color:#fff}

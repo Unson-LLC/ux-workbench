@@ -68,6 +68,7 @@ export function checkData(data) {
   const facts = list(data.facts, "facts", 1, 8, (f, path) => {
     if (!shape(f, path, ["id", "short", "text", "source", "status"])) return;
     text(f, "short", path, 24); text(f, "text", path, 120); text(f, "source", path, 80);
+    if (typeof f.text === "string" && f.text.length > 34) warn(`${path}.text`, "35文字以上だと、画面の大きさによって終わりが切れます");
     if (!["confirmed", "hypothesis"].includes(f.status)) fail(`${path}.status`, "confirmed か hypothesis にしてください");
     if (f.status === "confirmed" && /推測|未確認|不明|仮説/.test(f.source ?? "")) fail(`${path}.status`, "出どころが確かめられていない事実は hypothesis にしてください");
   });

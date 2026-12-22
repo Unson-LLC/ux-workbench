@@ -7,6 +7,8 @@ const TOP = 190;                  // 一番上の余白
 const COLUMN = 200;               // 列と列の間
 const NOTE_H = 230, NOTE_PITCH = 355;       // 事実と範囲のカード
 const UP_GAP = 330, DOWN_GAP = 410;         // 問いの行の間（見出しと操作の分）
+const WIDE_GAP = 560;             // PCの枠は引いて見ることになり、文字と操作の分の場所が余計に要る
+export const isWide = frame => frame.width > 500;
 const FLOW_ROW = 70, FLOW_MIN = 5, FLOW_REST = 144;
 
 export const flowHeight = steps => Math.max(FLOW_MIN, steps) * FLOW_ROW - 14;
@@ -26,8 +28,12 @@ export function layoutCase(data) {
 
   // 下流の行。まず0から積み、あとで全体をずらす。
   let y = 0;
-  const downRows = downs.map(q => { const f = frameOf(q.frame), row = { q, y, f }; y += f.height + DOWN_GAP; return row; });
-  const downH = y - DOWN_GAP, middle = downH / 2;
+  const downRows = downs.map((q, i) => {
+    const f = frameOf(q.frame), next = downs[i + 1], row = { q, y, f };
+    y += f.height + (!next ? 0 : isWide(f) || isWide(frameOf(next.frame)) ? WIDE_GAP : DOWN_GAP);
+    return row;
+  });
+  const downH = y, middle = downH / 2;
   const downW = Math.max(...downRows.map(r => span(r.q.options.length, r.f.width, r.f.width + GAP)));
   const baseFrame = frameOf(data.base.frame), results = data.result.screens.map(s => ({ s, f: frameOf(s.frame) }));
   const resH = Math.max(...results.map(r => r.f.height));

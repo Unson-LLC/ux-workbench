@@ -1,0 +1,16 @@
+/* 案の画面の見た目。セレクタは .screen か .card から始める。 */
+.screen{display:flex;flex-direction:column;color:#1d2430;font-size:16px;line-height:1.5}
+.screen header{flex:none;padding:18px;text-align:center;font-weight:600;border-bottom:1px solid #dfe3e8}
+.screen main{flex:1;min-height:0;padding:20px}
+.screen footer{flex:none;padding:12px 20px 24px}
+.screen h3{margin:24px 0 0;font-size:22px;font-weight:600;line-height:1.4}
+.screen h4{margin:0 0 8px;font-size:15px;font-weight:600}
+.screen p{margin:0}
+.screen textarea{display:block;width:100%;height:150px;margin-top:8px;padding:12px;border:1px solid #98a2b0;border-radius:10px;resize:none;user-select:text;-webkit-user-select:text}
+.screen .chips{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:22px}
+.screen .chips button{height:50px;border:1px solid #98a2b0;border-radius:10px;background:#fff}
+.screen .chips .on{border-color:#1b5fa8;background:#e8f1fb;font-weight:600}
+.screen .go,.screen .second{width:100%;min-height:52px;border:0;border-radius:12px;font-weight:600}
+.screen .go{background:#1b5fa8;color:#fff}
+.screen .go:disabled{background:#e4e7eb;color:#5f6875}
+.screen .second{background:#fff;color:#1b5fa8}

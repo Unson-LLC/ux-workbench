@@ -1,10 +1,11 @@
 // 道具本体。作業面、カメラ、問い、判断。題材を一切知らない。
 import { indexCase, emptyDecisions, restoreDecisions, inScope, factState, picked, skipped, connections, needsLine, decisionsToText, decisionsToJson } from "./model.js";
-import { layoutCase, upHeight } from "./layout.js";
+import { layoutCase, upHeight, isWide } from "./layout.js";
 import { localAdapter, hostAdapter, createSaver } from "./adapters.js";
 
 const VERSION = "{{version}}";
 const NEAR = .5;                  // これより引くと、短い表示に切り替える
+const NOTE_NEAR = .535;           // 事実と範囲のカードは字が多いので、少し早く切り替える
 const HOST_PATIENCE = 1500;       // 埋め込み先の返事を、何も出さずに待つ時間
 
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -251,7 +252,7 @@ function start(data) {
     world.style.transform = `translate(${cam.x}px,${cam.y}px) scale(${cam.z})`;
     const k = Math.min(kMax, Math.max(1, 1 / cam.z));
     far = cam.z < nearLimit;
-    world.style.setProperty("--uxw-k", k); world.classList.toggle("is-far", far); world.classList.toggle("is-mid", far && cam.z >= .4);
+    world.style.setProperty("--uxw-k", k); world.classList.toggle("is-far", far); world.classList.toggle("is-small", cam.z < NOTE_NEAR); world.classList.toggle("is-mid", cam.z < NOTE_NEAR && cam.z >= .4); world.classList.toggle("is-tight", cam.z < .47);
     $$(".uxw-q").forEach(e => { e.style.top = (+e.dataset.y - (+e.dataset.gap ? 18 + 26 * k : 22)) + "px"; });
     let g = 24 * cam.z; while (g < 14) g *= 2; V.style.backgroundSize = `${g}px ${g}px`; V.style.backgroundPosition = `${cam.x}px ${cam.y}px`;
     $("#uxw-zoom output").textContent = Math.round(cam.z * 100) + "%"; map();
@@ -267,15 +268,22 @@ function start(data) {
     apply(true);
     $("#uxw-dock").classList.toggle("is-slim", place !== "all");
   }
-  /** 問いや案に寄る。PCの枠のように大きくて引かないと入らないときは、見出しと操作が入る余白を取り、短い表示にしない。 */
-  function focus(x, y, w, h, above, below, wide, max) {
-    nearLimit = NEAR;
+  /** 問いや案に寄る。引かないと入らないときは、見出しと操作が入る余白を取り、操作のボタンを残す。 */
+  function focus(x, y, w, h, above, below, close, max) {
     let z = fit(w, h + above + below, max);
-    if (wide && z < NEAR) {
+    if (close && z < NEAR) {
       for (let i = 0; i < 4; i++) { const k = Math.min(kMax, 1 / z); above = 26 + 58 * k; below = 16 + 112 * k; z = fit(w, h + above + below, max); }
       nearLimit = z * .9;
     }
     frame(x, y - above, w, h + above + below, max);
+  }
+  /** 事実や範囲の列に寄る。低い画面でも判断のボタンを残し、入り切らないときは選んでいるカードを中心にする。 */
+  function column(B, item) {
+    const h = B.h + 200, least = .4, z = fit(B.w, h), top = B.y - 85;
+    if (z < NEAR) nearLimit = least * .9;
+    if (z >= least) return frame(B.x, top, B.w, h);
+    const { t, b } = room(), seen = (innerHeight - t - b) / least;
+    frame(B.x, Math.min(top + h - seen, Math.max(top, item.y + item.h / 2 - seen / 2)), B.w, seen);
   }
   const COLUMNS = 1740;   // スマホの枠が4つ並ぶ幅
   function go(key, item) {
@@ -284,16 +292,18 @@ function start(data) {
     if (B && key !== "res" && key !== "base") { if (!sel || placeOf(sel) !== key || item) sel = item || L.order.find(i => placeOf(i) === key); } else sel = null;
     showStatus();
     nearLimit = NEAR;
-    const wide = B && B.h && (index.questions.get(key)?.stage === "down" ? frameOf(index.questions.get(key).frame).width > 500 : key === "res" && data.result.screens.some(s => frameOf(s.frame).width > 500));
     if (key === "all") frame(0, 0, L.width, L.height);
     else if (key === "up") frame(0, L.up.y - 130, L.up.w, L.up.h + 170);
     else if (key === "down") frame(L.down.x, L.down.y - 190, L.down.w, L.down.h + 250);
-    else if (key === "res") focus(B.x, B.y, B.w, B.h, 90, connections(index, S).length ? 240 : 110, wide);
-    else if (narrow()) focus(P[sel].x - 6, P[sel].y, P[sel].w + 12, P[sel].h, 100, 230, wide);
-    else if (key === "fact" || key === "scope") frame(B.x, B.y - 85, B.w, B.h + 200);
+    else if (key === "res") focus(B.x, B.y, B.w, B.h, 90, connections(index, S).length ? 240 : 110, data.result.screens.some(s => isWide(frameOf(s.frame))));
+    else if (narrow()) focus(P[sel].x - 6, P[sel].y, P[sel].w + 12, P[sel].h, 100, 230, true);
+    else if (key === "fact" || key === "scope") column(B, P[sel]);
     else {
-      const column = index.questions.get(key).stage === "up" ? L.up.columnR - L.up.columnX : L.down.columnR - L.down.columnX;
-      focus(B.x, B.y, Math.max(B.w, Math.min(column, COLUMNS)), B.h, 105, 215, wide, 1.1);
+      const span = index.questions.get(key).stage === "up" ? L.up.columnR - L.up.columnX : L.down.columnR - L.down.columnX;
+      const w = Math.max(B.w, Math.min(span, COLUMNS));
+      // 低い画面では、右下の拡大ボタンに操作が隠れないように下を空ける
+      const low = innerHeight - 96 < (B.h + 320) * fit(w, 1, 1.1), dock = low && (innerHeight - 152) / (B.h + 320) >= NEAR ? 56 / ((innerHeight - 152) / (B.h + 320)) : 0;
+      focus(B.x, B.y, w, B.h, 105, 215 + dock, true, 1.1);
     }
     const near = key === "up" ? ["fact", ...ups.map(q => q.id), "scope"] : key === "down" ? ["base", ...downs.map(q => q.id), "res"] : key === "all" ? null : [key];
     world.classList.toggle("is-focus", !!near);
@@ -416,7 +426,8 @@ function start(data) {
     $$("[data-format]").forEach(b => b.setAttribute("aria-pressed", b.dataset.format === format));
   }
   async function copyText(text) {
-    try { await navigator.clipboard.writeText(text); return true; } catch { /* 埋め込みの中では使えないことがある */ }
+    // 埋め込みの中では許されず、試すだけで警告が出るので、はじめから下の方法を使う
+    if (!framed) try { await navigator.clipboard.writeText(text); return true; } catch { /* 下の方法で続ける */ }
     const open = $("dialog[open]"), t = document.createElement("textarea"), back = document.activeElement;
     t.value = text; t.style.cssText = "position:fixed;left:0;top:0;opacity:0";
     (open ?? document.body).append(t); t.select();
