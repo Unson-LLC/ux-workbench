@@ -4,7 +4,7 @@ import { hostAdapter, localAdapter, createSaver } from "../../src/engine/adapter
 
 const data = { id: "c", version: "2" };
 const decisions = memo => ({ schema: "uxw.decisions/1", caseId: "c", caseVersion: "2", pick: {}, no: {}, memo, ask: {}, fact: {}, scope: {} });
-const tick = () => new Promise(r => setTimeout(r, 5));
+const until = async ok => { for (let i = 0; i < 400 && !ok(); i++) await new Promise(r => setTimeout(r, 5)); assert.ok(ok(), "待っても起きなかった"); };
 
 function setup(options = {}) {
   let listen = null;
@@ -23,14 +23,15 @@ test("host: ready を1回送り、版を次の保存に使う", async t => {
   h.init();
   assert.equal(await h.adapter.load(), null);
   assert.deepEqual(h.adapter.status(), { connected: true, label: "埋め込み先に保存", user: "担当" });
-  const first = h.adapter.save(decisions({})); await tick();
+  const first = h.adapter.save(decisions({})); await until(() => h.got.length === 1);
   assert.equal(h.got[0].baseRevision, "r7");
   h.reply({ type: "nope" }); h.reply(null); h.reply({ type: "uxw.saved", requestId: "other", revision: "bad" });
   h.reply({ type: "uxw.saved", requestId: h.got[0].requestId, revision: "r8" });
   assert.deepEqual(await first, { ok: true, revision: "r8" });
-  h.adapter.save(decisions({})); await tick();
+  const second = h.adapter.save(decisions({})); await until(() => h.got.length === 2);
   assert.equal(h.got[1].baseRevision, "r8");
-  h.reply({ type: "uxw.error", requestId: h.got[1].requestId, code: "unavailable", message: "" }); await tick();
+  h.reply({ type: "uxw.error", requestId: h.got[1].requestId, code: "unavailable", message: "" });
+  assert.equal((await second).code, "unavailable");
 });
 
 test("host: 親以外、違う版、port のない init は受け付けない", async t => {
@@ -46,7 +47,7 @@ test("host: 親以外、違う版、port のない init は受け付けない", 
 
 test("host: 衝突の後は二度と送らない", async t => {
   const h = setup(); t.after(h.close); h.init();
-  const save = h.adapter.save(decisions({})); await tick();
+  const save = h.adapter.save(decisions({})); await until(() => h.got.length === 1);
   h.reply({ type: "uxw.error", requestId: h.got[0].requestId, code: "conflict", message: "x" });
   assert.equal((await save).code, "conflict");
   assert.equal((await h.adapter.save(decisions({}))).code, "conflict");
@@ -60,9 +61,11 @@ test("host: 閲覧のみと大きすぎる内容は送らない。返事がな�
   assert.equal((await h.adapter.save(decisions({ a: "あ".repeat(100000) }))).code, "invalid");
   assert.equal(h.got.length, 0);
   assert.equal((await h.adapter.save(decisions({}))).code, "unavailable");
-  h.reply({ type: "uxw.saved", requestId: h.got[0].requestId, revision: "late" }); await tick();
-  h.adapter.save(decisions({})); await tick();
-  assert.equal(h.got[1].baseRevision, "late");
+  await until(() => h.got.length === 1);
+  h.reply({ type: "uxw.saved", requestId: h.got[0].requestId, revision: "late" });
+  // 版が届いたかは外から見えないので、次の保存に使われるまで送ってみる
+  for (let i = 0; i < 50 && h.got.at(-1).baseRevision !== "late"; i++) await h.adapter.save(decisions({}));
+  await until(() => h.got.at(-1).baseRevision === "late");
 });
 
 test("local: 使えないブラウザでは保存できないと答える", async () => {
@@ -80,7 +83,7 @@ test("saver: 待つ間の変更は次の1回にまとめ、最後の内容を送
   const seen = [], notes = []; let value = { n: 0 }, release;
   const saver = createSaver({ save: v => { seen.push(v.n); return new Promise(r => { release = () => r({ ok: true }); }); } }, () => value, s => notes.push(s.state));
   saver.request(); value = { n: 1 }; saver.request(); value = { n: 2 }; saver.request();
-  release(); await tick(); release(); await tick();
+  release(); await until(() => seen.length === 2); release(); await until(() => notes.includes("saved"));
   assert.deepEqual(seen, [0, 2]);
   assert.deepEqual(notes, ["saving", "saving", "saved"]);
 });

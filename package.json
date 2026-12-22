@@ -5,11 +5,28 @@
   "type": "module",
   "license": "MIT",
   "author": "Unson LLC",
-  "repository": { "type": "git", "url": "git+https://github.com/Unson-LLC/ux-workbench.git" },
-  "bin": { "ux-workbench": "bin/ux-workbench.js" },
-  "exports": { ".": "./src/index.js" },
-  "files": ["bin", "src", "templates", "examples", "skills", "docs/*.md", "CHANGELOG.md"],
-  "engines": { "node": ">=20" },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Unson-LLC/ux-workbench.git"
+  },
+  "bin": {
+    "ux-workbench": "bin/ux-workbench.js"
+  },
+  "exports": {
+    ".": "./src/index.js"
+  },
+  "files": [
+    "bin",
+    "src",
+    "templates",
+    "examples",
+    "skills",
+    "docs/*.md",
+    "CHANGELOG.md"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
   "scripts": {
     "test": "npm run test:unit && npm run test:browser",
     "test:unit": "node --test test/unit/*.test.js",
@@ -19,5 +36,7 @@
     "example": "node bin/ux-workbench.js serve examples/bike-shop",
     "images": "node scripts/capture-images.js"
   },
-  "devDependencies": { "@playwright/test": "1.56.1" }
+  "devDependencies": {
+    "@playwright/test": "1.66.1"
+  }
 }
