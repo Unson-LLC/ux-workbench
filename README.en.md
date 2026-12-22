@@ -50,8 +50,6 @@ npx @unson/ux-workbench serve my-case             # open locally; reload after e
 npx @unson/ux-workbench build my-case -o out.html # bundle into a single HTML file
 ```
 
-The package is not on npm yet. Until it is, run `node bin/ux-workbench.js` in this folder instead of `npx @unson/ux-workbench`.
-
 A case is three files: `case.json` (facts, scope, questions and options, consistency rules), `screen.js` (screens and behaviour) and `screen.css`. The format is documented in [docs/case-format.md](docs/case-format.md) (in Japanese).
 
 ## Controls
