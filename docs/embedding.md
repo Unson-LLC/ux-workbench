@@ -1,0 +1,44 @@
+# 埋め込み
+
+組み立て済みHTMLを `iframe` で開き、判断を埋め込み先に保存する方法です。
+
+## 開き方
+
+```html
+<iframe sandbox="allow-scripts" src="/…/case.html" title="UX Workbench"></iframe>
+```
+
+- `allow-same-origin` は付けません。案件の画面コードから、埋め込み先のCookie、トークン、DOMに触れられなくなります。
+- `srcdoc` で開くと埋め込み先のCSPを引き継ぎ、中のスクリプトが止まることがあります。別の応答として `src` で開くのが確実です。その応答に `Content-Security-Policy: sandbox allow-scripts` を付けると、URLを直接開かれたときも隔離されます。直接開いたときは保存できないと表示します。
+
+## 通信
+
+1. 埋め込み先は、`src` を設定する前に `message` を待ち始めます。
+2. iframe → 親: `{ type: "uxw.ready", protocol: 1 }`。1回だけ送ります。
+3. 親は `event.source === iframe.contentWindow` を確かめ、`MessageChannel` の port を1つ付けて返します。
+   `{ type: "uxw.init", protocol: 1, caseId, caseVersion, decisions, revision, readOnly, user: { label } }`
+4. 以後は port だけを使います。
+
+| 向き | 内容 |
+|---|---|
+| iframe → 親 | `{ type: "uxw.save", requestId, baseRevision, decisions }` |
+| 親 → iframe | `{ type: "uxw.saved", requestId, revision }` |
+| 親 → iframe | `{ type: "uxw.error", requestId, code, message }` |
+
+- `decisions` は [判断の形](case-format.md#4-判断decisions)。まだなければ `null`。
+- `revision` は、渡した `decisions` の版。iframe は中身を解釈せず、次の `baseRevision` としてそのまま返します。まだなければ `null`。
+- `code` は `conflict`（ほかの人が先に保存した）、`forbidden`、`invalid`、`unavailable`。
+- `caseId` か `caseVersion` が組み立て済みHTMLと違うとき、iframe は判断を受け付けません。
+- 知らない `type` は、どちらの側も捨てます。
+
+## 保存の表示
+
+- 「保存しました」と出すのは `uxw.saved` を受けた後だけです。
+- 失敗しても入力は残り、「保存できていません」と出ます。`conflict` の後は自動でも手動でも上書きせず、開き直すまで保存を止めます。
+- 保存は1件ずつ送ります。返事を待つ間の変更は、次の1回にまとめます。
+
+## 埋め込み先の責任
+
+- 受け取った内容を、形、大きさ（256KBまで）、案件IDで検査してから保存する。Node なら `validateDecisions` が使えます。
+- 認証、権限、組織の境界、監査。
+- トークン、メールアドレス、内部IDを iframe に渡さない。
