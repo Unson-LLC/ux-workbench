@@ -38,7 +38,7 @@ export const TOOLS = [
   { name: "open_screen", title: "画面を開くURLを返す", annotations: { readOnlyHint: true, openWorldHint: false }, inputSchema: object({ item: itemArg }),
     description: "人が見て、答え、選ぶための画面のURLを返す（この端末だけで開ける）。開いたままにしておけば、AIの変更はそのまま映り、人の答えは案件に残る。URLを人に伝える。" }
 ];
-const INSTRUCTIONS = "UXの仕事を、段階ごとに人と進める道具。流れ: (1) read_status で次の番を見る。(2) AIの番なら read_artifact で作り方と材料を読み、使える資料（画面、画像、コード、議事録など）を自分で調べてから put_artifact で入れる。(3) 人にしか分からないことは ask_human で短く聞く。(4) 人が会話で資料の場所や答えを渡していれば、画面の問いの答えを待たずに進めてよい。(5) 人の番になったら open_screen のURLを伝えて待つ。材料に無い事実や数字を作らない。人の代わりに確かめたことにしない。";
+const INSTRUCTIONS = "UXの仕事を、段階ごとに人と進める道具。流れ: (1) read_status で次の番を見る。(2) AIの番なら read_artifact で作り方と材料を読み、使える資料（画面、画像、コード、議事録など）を自分で調べてから put_artifact で入れる。(3) 人にしか分からないことは ask_human で短く聞く。(4) 人が会話で資料の場所や答えを渡していれば、画面の問いの答えを待たずに進めてよい。(5) 人の番になったら open_screen のURLを伝えて待つ。手前の段階が人の番で止まっている間は、頼まれない限り、先の段階の項目を作り進めない。材料に無い事実や数字を作らない。人の代わりに確かめたことにしない。";
 
 /* ───── 入力の検査。道具の定義に書いた分だけ ───── */
 function wrong(schema, v, at = "") {
