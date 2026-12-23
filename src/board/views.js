@@ -110,6 +110,21 @@ const VIEWS = {
   html: (c, ctx) => ctx.small ? '<p class="noimg">開くと、画面が動きます</p>' : `<iframe class="fr" sandbox="allow-scripts" srcdoc="${esc(c.html)}" title="取り込んだ画面"></iframe>${/<script/i.test(c.html ?? "") && !ctx.trusted(c.html) ? '<p class="na">取り込んだ画面のスクリプトは止めてあります。案件のフォルダに入れて組み立て直すと動きます。</p>' : ""}`,
   link: c => { const ok = /^https?:\/\//i.test(c.url ?? ""); return `<div class="lk"><b>${esc(c.title || "外部のページ")}</b><p>${esc(c.url)}</p>${ok ? `<a href="${esc(c.url)}" target="_blank" rel="noreferrer noopener">別のタブで開く</a>` : ""}<small>中身は、この案件に入っていない</small></div>`; }
 };
+/** 中身を1行で言う。要る情報の「いまの値」に使う。 */
+export function digest(content, board = null, decided = null) {
+  const c = content ?? {}, names = (v, f = "name") => { const l = rows(v).map(x => x[f]).filter(Boolean); return l.slice(0, 4).join("、") + (l.length > 4 ? ` ほか${l.length - 4}` : ""); };
+  const say = {
+    brief: () => c.quote, facts: () => { const g = rows(c.facts).filter(f => f.kind === "guess").length; return `事実${rows(c.facts).length - g}件${g ? `、推測${g}件` : ""}`; },
+    roles: () => names(c.roles), states: () => names(c.nodes, "label"), rules: () => `${rows(c.rules).length}つの規則`, target: () => `${c.who ?? ""}が、${c.outcome ?? ""}`,
+    compare: () => names(c.rows, "work"), authority: () => names(c.acts, "act"), experience: () => `${rows(c.stories).length}つの話`, objects: () => names(c.objects), ia: () => c.entry, flow: () => names(c.flows, "title"),
+    content: () => rows(c.rows).map(r => `${r.kind} ${Number.isInteger(r.real) ? r.real + "件" : "件数なし"}`).join("、"), gallery: () => `画面${rows(c.images).length}枚`, issues: () => `つまずく所${rows(c.screens).reduce((a, s) => a + rows(s.pins).length, 0)}つ`,
+    tokens: () => `色${rows(c.colors).length}、字${rows(c.type).length}、決まり${list(c.rules).length}`, live: () => "触れる画面", image: () => "画像", html: () => "HTML の画面", link: () => c.title || c.url,
+    decisions: () => decided ? `${rows(board?.questions).filter(q => decided.pick[q.id]).length}つ決定` : `${rows(c.ledger?.decisions).length}件`,
+    markdown: () => String(c.text ?? "").split("\n").find(l => l.trim() && !/^\s*(#|\||```)/.test(l))?.replace(/^\s*[-*]\s+/, "").replace(/\*\*/g, "")
+  };
+  try { return String(say[c.view]?.() ?? "中身がある"); } catch { return "中身がある"; }
+}
+
 export const hasView = name => name in VIEWS || name === "live";
 export function drawContent(content, ctx) {
   const view = content?.view, known = VIEWS[view];

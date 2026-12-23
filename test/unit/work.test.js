@@ -46,7 +46,7 @@ test("case.json の誤りを見つける", async () => {
 
 test("見本: 次は人の番で、見落としが決まった数だけ出る", async () => {
   const c = await shop(), r = review(S, c);
-  assert.deepEqual([r.next.key, r.next.who], ["states", "human"]);
+  assert.deepEqual([r.next.key, r.next.who], ["target", "human"]);
   assert.equal(r.checks.all.length, 10);
   assert.ok(r.checks.all.every(g => r.info[g.at.artifact].cur));
 });
@@ -55,7 +55,7 @@ test("上流を変えると下流が古くなり、このまま使えるとす�
   const c = await shop(), hits = impactOf(S, c, "evidence"), next = change(c), r = review(S, next), stale = Object.values(r.info).filter(i => i.state === "Stale").map(i => i.key);
   assert.deepEqual(new Set(stale), new Set(hits.map(h => h.key)));
   assert.equal(stale.filter(k => r.needed.has(k)).length, hits.filter(h => h.needed).length);
-  keepAsIs(next, "context"); assert.equal(review(S, next).info.context.state, "Hypothesis");
+  keepAsIs(next, "context"); assert.equal(review(S, next).info.context.state, "Valid");
   judge(next, "brief", "wrong", "違う", me); assert.equal(review(S, next).info.target.state, "Stale");
 });
 

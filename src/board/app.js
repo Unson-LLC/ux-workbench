@@ -1,7 +1,8 @@
 // 盤面、開いた成果物、次にやること、受け渡し。能力の名前や数は、ここには書かない。
-import { readStack, review, impactOf, latest, clone, judge, keepAsIs, reviseDecisions, noteDecisions, pickOption, revise, addVersion, requestText, readResult, compareContent, coverageSheet, showSheet, openQuestions, skippedInputs, decisionsOf, boardIndex, workOf, applyWork, MAX_WORK_BYTES } from "./work.js";
+import { readStack, review, impactOf, latest, clone, judge, keepAsIs, reviseDecisions, noteDecisions, pickOption, revise, addVersion, requestText, readResult, compareContent, coverageSheet, showSheet, openQuestions, skippedInputs, decisionsOf, boardIndex, workOf, applyWork, rebase, answerAsk, holeAsks, openAsks, MAX_WORK_BYTES } from "./work.js";
 import { esc, drawContent, drawMicro } from "./views.js";
 import { createOptions } from "./options.js";
+import { roadView } from "./road.js";
 import { storeAdapter } from "./store.js";
 import { hostAdapter, createSaver } from "../engine/adapters.js";
 import { factState, picked, skipped } from "../engine/model.js";
@@ -22,22 +23,29 @@ function start() {
   const defined = readStack(json("uxw-stack")), assets = json("uxw-assets"), bundled = json("uxw-case"), { stack } = defined;
   // 画面案があるときは、選ぶ所であることを名前に出す
   const n = k => k === "decisions" && bundled.board ? "画面案と決定" : defined.name(k), S = { ...defined, name: n };
-  let c = clone(bundled), r = null, open = null, tab = null, shown = null, versus = null, impact = null, fresh = new Set(), cam = { x: 0, y: 0, z: .2 }, L = null, undo = [], optionsOf = null;
+  let c = clone(bundled), r = null, open = null, tab = null, shown = null, versus = null, impact = null, fresh = new Set(), base = bundled, map = false, phase = null, item = null, cam = { x: 0, y: 0, z: .2 }, L = null, undo = [], optionsOf = null;
 
   /* ───── 画像。同じ画像を何度も書かないよう、番地に替える ───── */
-  const urls = new Map(), wides = new Set();
-  for (const [name, src] of Object.entries(assets)) { const [head, body] = src.split(","), bytes = Uint8Array.from(atob(body), x => x.charCodeAt(0)); urls.set(name, URL.createObjectURL(new Blob([bytes], { type: /data:([^;]+)/.exec(head)[1] }))); }
-  const measured = Promise.all([...urls].map(([name, url]) => new Promise(done => { const i = new Image(); i.onload = () => { if (i.naturalWidth > i.naturalHeight * 1.1) wides.add(name); done(); }; i.onerror = done; i.src = url; })));
+  const urls = new Map(), wides = new Set(), drafts = new Map();
+  function takeAssets(list) {
+    return Promise.all(Object.entries(list).map(([name, src]) => new Promise(done => {
+      const [head, body] = src.split(","), bytes = Uint8Array.from(atob(body), x => x.charCodeAt(0)), i = new Image();
+      if (urls.has(name)) URL.revokeObjectURL(urls.get(name));
+      urls.set(name, URL.createObjectURL(new Blob([bytes], { type: /data:([^;]+)/.exec(head)[1] }))); wides.delete(name);
+      i.onload = () => { if (i.naturalWidth > i.naturalHeight * 1.1) wides.add(name); done(); }; i.onerror = done; i.src = urls.get(name);
+    })));
+  }
+  const measured = takeAssets(assets);
   const pages = new Set(Object.values(bundled.artifacts).flatMap(a => a.versions.map(v => v.content.html).filter(Boolean)));
   const questionsOf = content => { const d = decisionsOf(c, content); return d && c.board.questions.map(q => skipped(q, boardIndex(c), d) || !!picked(d, q.id)); };
   const ctx = (small, edit = false) => ({ small, edit: edit && !locked(), asset: name => urls.get(name) ?? null, wide: name => wides.has(name), trusted: html => pages.has(html), questions: questionsOf, gaps: k => r.info[k]?.gaps ?? [], story: id => latest(c, "experience")?.content.stories?.find(s => s.id === id) });
 
   /* ───── 保存。単体ではこのブラウザに、埋め込まれたら埋め込み先に残す。残すのは、組み立てた案件からの違いだけ ───── */
   const framed = window.parent !== window;
-  const adapter = framed ? hostAdapter(bundled, { self: window, parent: window.parent, onChange: () => { if (drawnOnce) draw(); }, maxBytes: MAX_WORK_BYTES }) : storeAdapter(bundled);
-  let ready = false, saving = null, notice = "", leftOver = null, drawnOnce = false;
+  const adapter = framed ? hostAdapter(bundled, { self: window, parent: window.parent, onChange: () => { if (drawnOnce) draw(); }, onCase: takeCase, maxBytes: MAX_WORK_BYTES }) : storeAdapter(bundled);
+  let ready = false, sent = null, waiting = null, saving = null, notice = "", leftOver = null, drawnOnce = false;
   const locked = () => !ready || adapter.readOnly;
-  const saver = createSaver(adapter, () => workOf(bundled, c), next => { saving = next; showStatus(); });
+  const saver = createSaver(adapter, () => { settle(true); sent = clone(c); return workOf(base, c); }, next => { saving = next; showStatus(); });
   const keep = () => saver.request();
   const me = () => ({ kind: "human", name: adapter.status().user || "あなた" });
   const FAILED = {
@@ -62,6 +70,23 @@ function start() {
     if (side.dataset.html !== html) { side.dataset.html = html; side.innerHTML = html; }
     $$(".sv").forEach(e => { if (e.textContent !== quiet) e.textContent = quiet; });
   }
+  /* ───── 案件フォルダの側の変更を、開いたまま受け取る ───── */
+  const busy = () => { const e = document.activeElement; return dlg.open || $$(".judge").some(x => x.innerHTML) || !!e?.matches(FIELD) && !!e.closest("#stage") && !e.closest("[data-live]"); };
+  /** saved は、自分の保存への返事に付いてきた物。 */
+  async function takeCase(next, { assets: more = {}, saved = false } = {}) {
+    if (Object.keys(more).length) await takeAssets(more);
+    if (!saved && (!ready || busy())) { waiting = next; return; }
+    const from = saved ? sent : base, got = rebase(from, c, next), changed = saved ? [] : S.keys.filter(k => JSON.stringify(next.artifacts[k]) !== JSON.stringify(from.artifacts[k]));
+    const asked = saved ? [] : S.keys.filter(k => (next.asks?.[k] ?? []).filter(a => !a.answer).length > (from.asks?.[k] ?? []).filter(a => !a.answer).length);
+    base = next; c = got.case; waiting = null;
+    if (got.left) { leftOver = got.left; notice = `案件フォルダの側が先に変わったため、${Object.keys(got.left).map(k => `「${n(k)}」`).join("")}への、ここでの変更は外しました。`; }
+    // 自分の「元に戻す」で、AIの変更まで消さない
+    if (!saved) { undo = []; fresh = new Set(changed); }
+    recompute(); draw(); if (Object.keys(workOf(base, c).artifacts).length || workOf(base, c).asks) keep();
+    if (changed.length || asked.length) toast(asked.length ? `「${asked.map(n).join("」「")}」に、AIからの問いがある` : `「${changed.map(n).join("」「")}」が新しくなった`);
+  }
+  /** 入力の途中で待たせていた変更を、手が空いたら入れる。 */
+  function settle(now) { if (waiting && (now || !busy())) { const next = waiting; waiting = null; if (now) { const got = rebase(base, c, next); base = next; c = got.case; if (got.left) leftOver = got.left; undo = []; recompute(); } else takeCase(next); } }
   async function copyText(text) {
     // 埋め込みの中では許されず、試すだけで警告が出るので、はじめから下の方法を使う
     if (!framed) try { await navigator.clipboard.writeText(text); return true; } catch { /* 下の方法で続ける */ }
@@ -81,13 +106,14 @@ function start() {
   /* ───── 変える。前の形を残し、影響を盤面で見せる ───── */
   function change(what, fn, { stay = false } = {}) {
     if (locked()) return;
+    settle(true);
     undo.push({ c: clone(c), what }); if (undo.length > 30) undo.shift();
     const before = new Set(Object.values(r.info).filter(i => i.state === "Stale").map(i => i.key));
     fn(); recompute();
     fresh = new Set(Object.values(r.info).filter(i => i.state === "Stale" && !before.has(i.key)).map(i => i.key));
     const back = !stay && fresh.size;
-    if (back) { closeStage(); fitAll(true); }
-    draw(); if (back && narrow()) scrollTo(0, 0); keep();
+    if (back && open) { closeStage(); fitAll(true); }
+    draw(); if (back && map && narrow()) scrollTo(0, 0); keep();
     toast(`${what}${fresh.size ? `。${freshText([...fresh])}` : ""}`, true);
   }
   function takeBack() { if (locked()) return; const last = undo.pop(); if (!last) return; const route = String(c.routes); c = last.c; fresh = new Set(); options.reset(); recompute(); draw(); if (route !== String(c.routes)) fitAll(true); keep(); toast(`元に戻した：${last.what}`, undo.length > 0); }
@@ -96,11 +122,13 @@ function start() {
   /* ───── 言葉 ───── */
   const stateName = (k, state = r.info[k].state) => k === "decisions" && r.info[k].undecided ? `残り${r.info[k].undecided}` : !r.info[k].cur ? S.labels.states.Unknown : state === "Unknown" ? "分からない" : S.labels.stateByOutput?.[k]?.[state] ?? S.labels.states[state];
   const stateCls = k => r.info[k].cur ? "s-" + r.info[k].state : "s-None";
+  const count = k => openAsks(S, c, k).length;
   const DO = {
+    answer: k => `「${n(k)}」の、${count(k)}つの問いに答える`, gather: k => `AIに「${n(k)}」を集めさせる`, use: k => `あなたの答えを、AIに「${n(k)}」へ入れさせる`,
     confirm: k => `「${n(k)}」の下書きが合っているか、決める`, give: k => r.info[k].cur ? `「${n(k)}」の、分からない所を渡す` : `「${n(k)}」を渡す`, decide: k => `「${n(k)}」の残り${r.info[k].undecided}つを選ぶ`,
     recheck: k => `「${n(k)}」が、いまも使えるか決める`, make: k => `AIに「${n(k)}」を作らせる`, remake: k => `AIに「${n(k)}」を作り直させる`
   };
-  const SHORT = { confirm: "合っているか決める", give: "渡す", decide: "選ぶ", recheck: "まだ使えるか決める", make: "AIに作らせる", remake: "AIに作り直させる" };
+  const SHORT = { answer: "問いに答える", gather: "AIに集めさせる", use: "AIに答えを入れさせる", confirm: "合っているか決める", give: "渡す", decide: "選ぶ", recheck: "まだ使えるか決める", make: "AIに作らせる", remake: "AIに作り直させる" };
   const isMine = k => { const s = r.info[k].step; return !!s && s.who === "human" && s.ready; };
   const why = k => { const i = r.info[k], cur = i.cur; if (!cur) return i.needed ? "この経路で要る" : "この経路では要らない";
     if (cur.rejected) return `「違う」と判断した${cur.verdict?.why ? "：" + cur.verdict.why : ""}`;
@@ -144,15 +172,44 @@ function start() {
     $("#b-route").innerHTML = `<span>${esc(label(c))}</span><i class="dn"></i>`;
     document.title = `${c.title} — UX Workbench`;
   }
-  const countLine = () => { const by = {}; [...r.needed].forEach(k => { const s = r.info[k].cur ? r.info[k].state : "None"; by[s] = (by[s] ?? 0) + 1; }); const w = { Verified: "決定・実証", Valid: "使える", Hypothesis: "仮説", Stale: "古い", Unknown: "分からない", None: "無い" }; return Object.keys(w).filter(s => by[s]).map(s => `<span>${w[s]}<b>${by[s]}</b></span>`).join(""); };
   const usedGaps = () => r.checks.all.filter(g => r.needed.has(g.at.artifact));
+  /** つながりの図の、印の読み方と数。道のりでは出さない。 */
   function now() {
-    const next = r.next, order = [...r.needed].sort((a, b) => S.columns[a] - S.columns[b] || L.pos[a].y - L.pos[b].y), others = r.mine.filter(s => s !== next), gaps = usedGaps().length, mine = next?.who === "human";
-    $("#now").innerHTML = `<div class="n-here"><div class="n-top"><small>いまここ</small><p>${countLine()}</p></div><strong>${next ? esc(n(next.key)) : "この経路の終わり"}</strong><div class="marks">${order.map(k => `<button class="mk ${stateCls(k)} ${next?.key === k ? "is-here" : ""}" data-open="${k}" title="${esc(n(k))}：${esc(stateName(k))}" aria-label="${esc(n(k))}：${esc(stateName(k))}"></button>`).join("")}</div></div>
-      <button class="n-next ${mine ? "is-mine" : ""}" ${next ? `data-open="${next.key}"` : "disabled"}><small>次はこれ${next ? `<em>${mine ? "あなたの番" : "AIの番"}</em>` : ""}</small><strong>${next ? esc(DO[next.act](next.key)) : "やることは残っていない"}</strong></button>
-      <div class="n-mine"><small>${mine ? "ほかの、あなたの番" : "あなたの番"} <b>${others.length}</b></small><div>${others.map(s => `<button data-open="${s.key}">${esc(n(s.key))}<span>${SHORT[s.act]}</span></button>`).join("") || "<p>いまは無い</p>"}</div></div>
-      <button class="n-gap" data-pop="gaps"><small>見落とし</small><strong>${gaps}</strong></button>`;
+    const by = {}, w = { Verified: "決定・実証", Valid: "使える", Hypothesis: "仮説", Stale: "古い", Unknown: "分からない", None: "無い" };
+    [...r.needed].forEach(k => { const s = r.info[k].cur ? r.info[k].state : "None"; by[s] = (by[s] ?? 0) + 1; });
+    $("#now").innerHTML = Object.keys(w).filter(s => by[s]).map(s => `<span><i class="mk s-${s}" aria-hidden="true"></i>${w[s]}<b>${by[s]}</b></span>`).join("");
+    const gaps = usedGaps().length, g = $("#b-gaps"); g.innerHTML = `見落とし<b>${gaps}</b>`; g.hidden = !gaps;
+    $$("[data-view]").forEach(b => b.setAttribute("aria-pressed", String((b.dataset.view === "map") === map)));
+    document.body.classList.toggle("is-map", map);
   }
+
+  /* ───── 道のり ───── */
+  const calm = html => html.replace(/ data-(at|do|v|real|act)="[^"]*"/g, "");   // 縮めて見せる物は、押せない
+  function road() {
+    const el = $("#road"), from = document.activeElement?.dataset?.draft, sel = from && [document.activeElement.selectionStart, document.activeElement.selectionEnd], top = $(".dc", el)?.scrollTop ?? 0;
+    const plain = { ...ctx(true), gaps: () => [], story: () => null, questions: () => null, asset: name => S.samples.assets[name] ?? null, wide: () => false };
+    el.innerHTML = roadView({
+      S, c, r, phase, item, drafts, fresh, live: adapter.live === true, locked: locked(), small: narrow(), name: n, mark, stateCls, why, state: k => stateName(k), say: s => DO[s.act](s.key), short: s => SHORT[s.act], decided: k => k === "decisions" ? decisionsOf(c) : null,
+      sample: k => calm(drawContent(S.samples.items[k], plain)),
+      preview: k => { const x = latest(c, k).content; return !open && c.board && screen && x.view === "live" ? options.shape({ width: narrow() ? innerWidth - 64 : 460, height: 300, show: x.show }) : calm(plainArt(x) ?? drawContent(x, ctx(true))); }
+    });
+    if (!open && $("[data-live]", el)) options.paint(el);
+    const back = from && $(`[data-draft="${CSS.escape(from)}"]`, el); if (back) { back.focus({ preventScroll: true }); try { back.setSelectionRange(...sel); } catch { /* 数の欄 */ } }
+    if ($(".dc", el)) $(".dc", el).scrollTop = top;
+    lock(el);
+  }
+  /** 段階を開く、閉じる。項目を開く、閉じる。 */
+  function goPhase(id) { phase = phase === id ? null : id; item = null; road(); $(`[data-phase="${id}"]`)?.focus({ preventScroll: true }); reveal(phase && `[data-phase="${id}"]`); place(); }
+  function goItem(k) {
+    const back = item; map = false; closePop(); item = k || null; if (k) phase = S.phases[S.phaseOf(k)].id;
+    if (k && !r.needed.has(k)) return openArtifact(k);
+    now(); road(); if (k) $(".dt")?.focus({ preventScroll: true }); else $(`[data-item="${back}"]`)?.focus({ preventScroll: true });
+    if (!narrow()) reveal(k ? ".pn" : null); else if (!k) reveal(`[data-item="${back}"]`); place();
+  }
+  const reveal = at => { const e = at && $(at, $("#road")); if (e) e.scrollIntoView({ block: "nearest", behavior: "instant" }); };
+  /** 開いている場所を、番地に残す。読み直しても、AIが渡したURLからも、同じ所が開く。 */
+  function place() { const hash = item ? "#item=" + item : phase ? "#phase=" + phase : ""; if (framed) adapter.place?.(hash); else history.replaceState(null, "", hash || location.pathname + location.search); }
+  function fromHash() { const [, kind, id] = /^#(item|phase)=([\w-]+)$/.exec(location.hash) ?? []; if (kind === "item" && S.keys.includes(id) && r.needed.has(id)) { item = id; phase = S.phases[S.phaseOf(id)].id; } else if (kind === "phase" && S.phases.some(p => p.id === id)) { phase = id; item = null; } }
 
   /* ───── 盤面 ───── */
   const byline = i => i.cur ? `第${i.cur.v}版・${i.cur.by.kind === "ai" ? "AI" : i.cur.by.kind === "human" ? "人" : "道具"}` : S.made(i.key) ? "" : "人が渡す";
@@ -212,7 +269,7 @@ function start() {
     const part = (t, body, cls = "") => `<section class="${cls}"><h3>${t}</h3>${body}</section>`;
     const acts = !i.cur ? "" : !isLatest ? `<button data-do="latest">いまの版へ</button>` : i.state === "Stale" ? `${i.moved.length || i.cur.rejected ? `<button class="pri" data-do="asis">このまま使える</button>` : ""}${S.made(k) ? `<button data-do="hand">AIに作り直させる</button>` : `<button data-do="edit">新しい版を入れる</button>`}`
       : decisionsOf(c, i.cur.content) || i.state === "Unknown" ? "" : `<button class="${isMine(k) ? "pri" : ""}" data-do="ok">確かめた</button><button data-do="ng">違う</button>${s?.act === "remake" && s.ready ? `<button class="pri" data-do="hand">AIに作り直させる</button>` : ""}`;
-    return `<section class="sum"><p class="st">${mark(k)}<b>${esc(stateName(k))}</b></p><p>${esc(why(k))}</p>${s && !s.ready && i.state !== "Stale" ? `<p class="wt">先に決まる物：${s.waits.map(a => `<button data-open="${a}">${esc(n(a))}</button>`).join("")}</p>` : ""}${acts ? `<div class="acts">${acts}</div>` : ""}<div id="judge"></div>${i.cur && isLatest ? `<div class="acts sub"><button data-do="edit">中身を変える</button><button data-do="memo" data-v="${k}">メモ</button>${S.made(k) ? `<button data-do="hand">AIに渡す</button>` : ""}</div>${memoOf(k)}` : ""}</section>
+    return `<section class="sum"><p class="st">${mark(k)}<b>${esc(stateName(k))}</b></p><p>${esc(why(k))}</p>${s && !s.ready && i.state !== "Stale" ? `<p class="wt">先に決まる物：${s.waits.map(a => `<button data-open="${a}">${esc(n(a))}</button>`).join("")}</p>` : ""}${acts ? `<div class="acts">${acts}</div>` : ""}<div class="judge"></div>${i.cur && isLatest ? `<div class="acts sub"><button data-do="edit">中身を変える</button><button data-do="memo" data-v="${k}">メモ</button>${S.made(k) ? `<button data-do="hand">AIに渡す</button>` : ""}</div>${memoOf(k)}` : ""}</section>
       ${i.gaps.length ? part(`抜け ${i.gaps.length}`, `<ul class="gl">${i.gaps.map((g, x) => `<li><button data-gap="${k}:${x}">${esc(gapTitle(g))}<span>${esc(g.at.label ?? "")}</span></button></li>`).join("")}</ul>`, "gp") : ""}
       ${i.cur && isLatest ? part(`ここを変えると${hits.length ? `、${counted(hits.map(h => h.key)).text}が古くなる` : ""}`, hits.length ? `<p class="chips">${hits.map(h => `<button data-open="${h.key}" class="${h.already ? "is-old" : ""}">${esc(n(h.key))}</button>`).join("")}</p><button class="tx" data-do="impact">盤面で見る</button>` : "<p>古くなる物は無い</p>") : ""}
       ${cur ? part("版", `<ol class="vs">${[...versions].reverse().map(v => `<li><button data-ver="${v.v}" aria-current="${v === cur}"><b>第${v.v}版</b><span>${esc(v.at)}</span></button></li>`).join("")}</ol>${versions.length > 1 ? `<button class="tx" data-do="versus">版を比べる</button>` : ""}`) : ""}
@@ -229,7 +286,7 @@ function start() {
     const width = narrow() ? innerWidth - 32 : innerWidth - 372 - 64, height = innerHeight - 330;
     optionsOf = null;
     const body = versus ? compareView(k) : stageBody(k, cur, width, height);
-    el.innerHTML = `<header><button data-do="close" class="bk">← ${narrow() ? "一覧" : "盤面"}</button><h2 id="st-name">${esc(n(k))}</h2>${cur && !isLatest ? `<span class="old">第${cur.v}版（前の版）</span>` : ""}${isMine(k) ? '<span class="flag is-mine">あなたの番</span>' : ""}<span class="sp"></span><span class="sv"></span><button data-step="-1" aria-label="前の成果物">‹</button><button data-step="1" aria-label="次の成果物">›</button></header><div class="cols"><div class="art-pane" tabindex="-1">${body}</div><aside class="ins">${inspector(k, cur, isLatest)}</aside></div>`;
+    el.innerHTML = `<header><button data-do="close" class="bk">← ${map ? narrow() ? "一覧" : "つながり" : "道のり"}</button><h2 id="st-name">${esc(n(k))}</h2>${cur && !isLatest ? `<span class="old">第${cur.v}版（前の版）</span>` : ""}${isMine(k) ? '<span class="flag is-mine">あなたの番</span>' : ""}<span class="sp"></span><span class="sv"></span><button data-step="-1" aria-label="前の成果物">‹</button><button data-step="1" aria-label="次の成果物">›</button></header><div class="cols"><div class="art-pane" tabindex="-1">${body}</div><aside class="ins">${inspector(k, cur, isLatest)}</aside></div>`;
     el.dataset.key = `${k}/${tab}/${shown}/${!!versus}`;
     if (same) { $(".ins", el).scrollTop = side; $(".art-pane", el).scrollTop = main; }
     if ($("[data-live],[data-upcard]", $(".art-pane", el))) options.paint($(".art-pane", el));
@@ -244,6 +301,7 @@ function start() {
   }
   function openArtifact(k, where) {
     if (!r.info[k]) return;
+    $$("#road .judge").forEach(x => { x.innerHTML = ""; });
     if (open !== k) { tab = null; shown = null; versus = null; }
     open = k; impact = null; closePop();
     if (where?.decision && c.board) tab = "=kept";
@@ -253,7 +311,7 @@ function start() {
     const spot = ids.flatMap(id => $$(`[data-at="${CSS.escape(id)}"]`, $("#stage"))).find(e => e.offsetParent);
     if (spot) { spot.scrollIntoView({ block: "center" }); spot.classList.add("is-lit"); setTimeout(() => spot.classList.remove("is-lit"), 2600); }
   }
-  function closeStage() { const back = open; open = null; versus = null; shown = null; tab = null; stage(); if (back) $(narrow() ? `#line [data-open="${back}"]` : `[data-art="${back}"]`)?.focus({ preventScroll: true }); }
+  function closeStage() { const back = open; open = null; versus = null; shown = null; tab = null; stage(); if (!map) road(); if (back) $(!map ? `#road [data-item="${back}"]` : narrow() ? `#line [data-open="${back}"]` : `[data-art="${back}"]`)?.focus({ preventScroll: true }); }
 
   /* ───── 見落とし ───── */
   const gapTitle = g => g.at.artifact === "flow" && (g.at.story || g.at.op) ? "流れに入っていない" : g.at.op ? "どうするか決まっていない" : g.at.attribute ? "だれが決めるか空欄" : g.at.decision ? "本人に確かめずにやめた" : g.at.artifact === "content" ? "実際の件数が無い" : g.at.part === "reference" ? "まだ比べていない" : g.at.part === "fixed" ? "固定した値の扱いが空欄" : g.at.edge ? "うまくいかないときが未検討" : g.at.stage ? "時期が空欄" : "書き方の抜け";
@@ -272,7 +330,7 @@ function start() {
     popName = name; const el = $("#pop"); el.hidden = false; el.className = "p-" + name;
     if (name === "gaps") el.innerHTML = gapsPop();
     if (name === "route") el.innerHTML = `<h2>どこまで進めるか</h2><div class="rt">${Object.entries(stack.playbooks).map(([k, b]) => `<label><input type="checkbox" data-route="${k}" ${c.routes.includes(k) ? "checked" : ""}><span>${esc(b.intent)}</span></label>`).join("")}</div>${Object.entries(c.extra).filter(([, v]) => v.length).map(([k, v]) => `<p class="na">足した順番：「${esc(n(k))}」の前に「${esc(v.map(n).join("・"))}」。${esc(c.extraReason ?? "")}</p>`).join("")}<p class="na">UX Stack ${esc(S.version)}</p>`;
-    if (name === "case") el.innerHTML = `<h2>${esc(c.title)}</h2><p class="na">${esc(adapter.kind === "host" ? "変更は、埋め込み先に残る" : adapter.status().label)}</p>${undo.length ? `<button data-do="undo">元に戻す：${esc(undo.at(-1).what)}</button>` : ""}<button data-do="export">変更を書き出す</button><button data-do="import">変更を読み戻す</button><button data-do="reset">この案件を最初に戻す</button>`;
+    if (name === "case") el.innerHTML = `<h2>${esc(c.title)}</h2><p class="na">${esc(adapter.kind === "host" ? `変更は、${adapter.keeper}に残る` : adapter.status().label)}</p>${undo.length ? `<button data-do="undo">元に戻す：${esc(undo.at(-1).what)}</button>` : ""}<button data-do="edit-new">成果物を手で入れる</button>${adapter.live ? "" : '<button data-do="export">変更を書き出す</button><button data-do="import">変更を読み戻す</button><button data-do="reset">この案件を最初に戻す</button>'}`;
     lock(el); el.tabIndex = -1; el.focus({ preventScroll: true });
   }
   function closePop() { popName = null; $("#pop").hidden = true; }
@@ -314,8 +372,8 @@ function start() {
   }
   function handDialog(k, mode = "out") {
     k ??= r.ais[0]?.key ?? r.steps.find(s => s.who === "ai")?.key ?? r.steps.find(s => S.made(s.key))?.key ?? Object.values(S.stack.skills)[0].output;
-    dlg.className = "d-hand"; const lack = [...S.skill(k).requires, ...(c.extra?.[k] ?? [])].filter(a => !r.usable.has(a)), text = requestText(S, c, r, k);
-    dlg.innerHTML = `<form method="dialog"><h2>AIに渡す</h2><div class="r1">${chooser("h-key", k, S.made)}<div class="tabs"><button type="button" data-hand="out" aria-pressed="${mode === "out"}">依頼文</button><button type="button" data-hand="in" aria-pressed="${mode === "in"}">戻った物を入れる</button></div></div>
+    dlg.className = "d-hand"; const lack = [...(S.skill(k)?.requires ?? []), ...(c.extra?.[k] ?? [])].filter(a => !r.usable.has(a)), text = requestText(S, c, r, k);
+    dlg.innerHTML = `<form method="dialog"><h2>AIに渡す</h2><div class="r1">${chooser("h-key", k)}<div class="tabs"><button type="button" data-hand="out" aria-pressed="${mode === "out"}">依頼文</button><button type="button" data-hand="in" aria-pressed="${mode === "in"}">戻った物を入れる</button></div></div>
       ${mode === "out" ? `<p class="imp">${lack.length ? `<b>まだ確かでない入力</b>${lack.map(a => `<span>${esc(n(a))}</span>`).join("")}` : "<b>入力はそろっている</b>"}</p><textarea id="h-text" readonly aria-label="依頼文">${esc(text)}</textarea>` : `<div id="e-imp">${impactLine(k)}</div><textarea id="h-back" aria-label="戻った物" placeholder="AIの返事を、そのまま貼る"></textarea>`}
       <p class="er" role="alert"></p><div class="acts"><button type="button" data-do="dlg-close">閉じる</button>${mode === "out" ? '<button type="button" class="pri" data-do="copy">写す</button>' : '<button type="button" class="pri" data-do="hand-ok">仮説として入れる</button>'}</div></form>`;
     dlg.dataset.hand = mode; if (!dlg.open) dlg.showModal();
@@ -331,15 +389,15 @@ function start() {
     dlg.className = "d-ask"; dlg.innerHTML = `<form method="dialog"><h2>${o ? `「${esc(o.name)}」に変える` : "範囲を変える"}</h2>${impactLine("decisions")}<div class="acts"><button type="button" data-do="dlg-close">やめる</button><button type="button" class="pri" data-do="ask-ok">変える</button></div></form>`; dlg.run = run; dlg.showModal();
   }
   function judgeForm(verdict) {
-    const box = $("#judge"), l = verdict === "wrong" ? impactOf(S, c, open).filter(x => !x.already) : [];
-    box.innerHTML = `<div class="jf">${verdict === "wrong" ? `${impactLine(open)}<label>何が違うか<input id="j-why"></label><div class="acts"><button class="pri" data-do="wrong">違うとする</button><button data-do="judge-close">やめる</button></div>` : `<label>どう確かめたか<input id="j-why"></label><div class="acts col"><button class="pri" data-do="proved">実物や現場で確かめた</button><button data-do="read">読んで、合っていた</button></div>`}</div>`;
+    const box = $(open ? "#stage .judge" : "#road .judge"), l = verdict === "wrong" ? impactOf(S, c, here()).filter(x => !x.already) : [];
+    box.innerHTML = `<div class="jf">${verdict === "wrong" ? `${impactLine(here())}<label>何が違うか<input id="j-why"></label><div class="acts"><button class="pri" data-do="wrong">違うとする</button><button data-do="judge-close">やめる</button></div>` : `<label>どう確かめたか<input id="j-why"></label><div class="acts col"><button class="pri" data-do="proved">実物や現場で確かめた</button><button data-do="read">読んで、合っていた</button></div>`}</div>`;
     $("#j-why").focus();
   }
 
   /* ───── 書き出しと読み戻し ───── */
   function save(name, data) { const a = document.createElement("a"), url = URL.createObjectURL(new Blob([data], { type: "application/json" })); a.href = url; a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(url), 5000); }
   const SHEETS = {
-    work: ["変更", () => workOf(bundled, c), `${bundled.id}.work.json`], coverage: ["網羅の照合表", () => coverageSheet(c), "coverage.json"], ledger: ["見せる前の照合表", () => showSheet(c, !!r.checks.coverage), "ledger.json"]
+    work: ["変更", () => workOf(base, c), `${bundled.id}.work.json`], coverage: ["網羅の照合表", () => coverageSheet(c), "coverage.json"], ledger: ["見せる前の照合表", () => showSheet(c, !!r.checks.coverage), "ledger.json"]
   };
   function exportDialog(kind = "work") {
     dlg.className = "d-export"; dlg.dataset.kind = kind;
@@ -356,7 +414,7 @@ function start() {
     const err = t => { $(".er", dlg).textContent = t; }; let data;
     try { data = JSON.parse($("#i-text").value); } catch { return err("JSON として読めません"); }
     if (data?.schema === "uxw.case/1" || data?.schema === "uxw.case/2") return err("これは案件のファイルです。案件は、フォルダに置いて npx @unson/ux-workbench build で組み立ててください（0.1 の形は npx @unson/ux-workbench upgrade で移せます）");
-    const got = applyWork(S, bundled, data, me()); if (got.error) return err(got.error);
+    const got = applyWork(S, base, data, me()); if (got.error) return err(got.error);
     dlg.close(); options.reset(); leftOver = got.left; if (got.left) notice = leftText(got.left);
     change("変更を読み戻した", () => { c = got.case; }, { stay: true }); open = null; draw(); fitAll();
   }
@@ -373,7 +431,7 @@ function start() {
     $("#zoom output").textContent = Math.round(cam.z * 100) + "%";
   }
   function fitZ() { const b = V.getBoundingClientRect(); return Math.min(1, (b.width - 56) / L.w, (b.height - 74) / L.h); }
-  function fitAll(glide) { if (narrow()) return; const b = V.getBoundingClientRect(), z = fitZ(); cam = { z, x: (b.width - L.w * z) / 2, y: 40 + Math.max(0, (b.height - 74 - L.h * z) / 2) }; apply(glide); }
+  function fitAll(glide) { if (narrow() || !map) return; const b = V.getBoundingClientRect(), z = fitZ(); cam = { z, x: (b.width - L.w * z) / 2, y: 40 + Math.max(0, (b.height - 74 - L.h * z) / 2) }; apply(glide); }
   function zoomAt(z, x, y) { z = Math.min(1.5, Math.max(Math.min(.12, fitZ()), z)); const k = z / cam.z; cam = { z, x: x - (x - cam.x) * k, y: y - (y - cam.y) * k }; apply(); }
   V.addEventListener("wheel", e => { e.preventDefault(); const u = e.deltaMode === 1 ? 16 : 1, b = V.getBoundingClientRect(); if (e.ctrlKey || e.metaKey) zoomAt(cam.z * Math.exp(-Math.max(-60, Math.min(60, e.deltaY * u)) * .01), e.clientX - b.x, e.clientY - b.y); else { cam.x -= (e.shiftKey && !e.deltaX ? e.deltaY : e.deltaX) * u; cam.y -= (e.shiftKey && !e.deltaX ? 0 : e.deltaY) * u; apply(); } }, { passive: false });
   const fingers = new Map(); let moved = false, spread = 0;
@@ -391,11 +449,14 @@ function start() {
 
   /* ───── 操作 ───── */
   const ACT = {
-    close: closeStage, latest: () => { shown = null; stage(); }, ok: () => judgeForm("ok"), ng: () => judgeForm("wrong"), "judge-close": () => { $("#judge").innerHTML = ""; },
+    close: closeStage, latest: () => { shown = null; stage(); }, ok: () => judgeForm("ok"), ng: () => judgeForm("wrong"), "judge-close": () => { $$(".judge").forEach(x => { x.innerHTML = ""; }); },
     proved: () => verdict("proved"), read: () => verdict("read"), wrong: () => verdict("wrong"),
-    asis: () => { const k = open; change(`「${n(k)}」は、このまま使えるとした`, () => keepAsIs(c, k), { stay: true }); },
-    edit: () => editDialog(open), hand: () => handDialog(open && S.made(open) ? open : undefined),
-    impact: () => { const k = open; closeStage(); impact = { key: k, list: impactOf(S, c, k) }; fitAll(true); draw(); if (narrow()) scrollTo(0, $("#line").offsetTop - 12); }, "impact-close": () => { impact = null; draw(); },
+    asis: () => { const k = here(); change(`「${n(k)}」は、このまま使えるとした`, () => keepAsIs(c, k), { stay: true }); },
+    edit: () => editDialog(open), hand: () => handDialog(here() ?? undefined),
+    say: async t => { t.textContent = await copyText($("#say").textContent) ? "写した" : "写せませんでした"; },
+    answer: () => sendAnswers((k, id, text) => answerAsk(S, c, k, id, text, me())), fill: fillHoles,
+    "edit-new": () => { closePop(); editDialog(r.steps.find(s => !latest(c, s.key))?.key ?? r.next?.key ?? S.keys[0], "paste"); },
+    impact: () => { const k = open; closeStage(); impact = { key: k, list: impactOf(S, c, k) }; map = true; now(); fitAll(true); draw(); if (narrow()) scrollTo(0, $("#line").offsetTop - 12); }, "impact-close": () => { impact = null; draw(); },
     versus: () => { const v = c.artifacts[open].versions; versus = versus ? null : [v.at(-2).v, v.at(-1).v]; stage(); },
     memo: t => memoDialog(t.dataset.v), "memo-ok": t => { const at = t.dataset.v, text = $("#m-text").value.trim(); dlg.close(); if (text === (c.memo[at] ?? "")) return; change(text ? "メモを残した" : "メモを消した", () => { if (text) c.memo[at] = text; else delete c.memo[at]; }, { stay: true }); },
     omemo: t => { const id = t.dataset.v, { letter, option } = boardIndex(c).options.get(id); noteDialog(`案${letter}　${option.name} へのメモ`, decisionsOf(c).memo[id], text => change(text ? "メモを残した" : "メモを消した", () => noteDecisions(c, x => { if (text) x.memo[id] = text; else delete x.memo[id]; }), { stay: true })); },
@@ -413,19 +474,35 @@ function start() {
     "dlg-close": () => dlg.close(), "ask-ok": () => { dlg.close(); dlg.run(); }, "edit-ok": editOk,
     "hand-ok": () => { const got = readResult(S, $("#h-back").value, $("#h-key").value); if (got.error) { $(".er", dlg).textContent = got.error; return; } take(got, false); },
     copy: async t => { const area = $("textarea", dlg), ok = await copyText(area.value); if (!ok) { area.focus(); area.select(); } t.textContent = ok ? "写した" : "選んだので、写してください"; },
-    "status-copy": async t => { t.textContent = await copyText(JSON.stringify(workOf(bundled, c), null, 1)) ? "写した" : "「変更を書き出す」から写してください"; },
+    "status-copy": async t => { t.textContent = await copyText(JSON.stringify(workOf(base, c), null, 1)) ? "写した" : "「変更を書き出す」から写してください"; },
     "status-left": async t => { t.textContent = await copyText(JSON.stringify(leftOver, null, 1)) ? "写した" : "写せませんでした"; },
     "status-retry": keep, "status-close": () => { notice = ""; leftOver = null; showStatus(); },
     undo: () => { closePop(); takeBack(); }, export: () => { closePop(); exportDialog(); }, "export-file": () => save(SHEETS[dlg.dataset.kind][2], $("#x-text").value), import: () => { closePop(); importDialog(); }, "import-ok": importOk,
-    reset: () => { closePop(); change("最初に戻した", () => { c = clone(bundled); options.reset(); }, { stay: true }); }
+    reset: () => { closePop(); change("最初に戻した", () => { c = clone(base); options.reset(); }, { stay: true }); }
   };
-  function verdict(v) { const k = open, text = $("#j-why").value.trim(); change({ proved: `「${n(k)}」を、実物で確かめた`, read: `「${n(k)}」は合っているとした`, wrong: `「${n(k)}」を、違うとした` }[v], () => judge(c, k, v, text, me()), { stay: v !== "wrong" }); }
+  const here = () => open ?? item;
+  /** 書いた問いだけを受け取る。1つも書いていなければ、何もしない。 */
+  function sendAnswers(put) {
+    const k = item, got = [...drafts].filter(([key, v]) => key.startsWith(k + "/") && v.trim()).map(([key, v]) => [key.slice(k.length + 1), v.trim()]);
+    if (!got.length) { $("#road [data-draft]")?.focus(); return toast("答えを選ぶか、短く書く"); }
+    got.forEach(([id]) => drafts.delete(`${k}/${id}`));
+    change(`${got.length}つの問いに答えた`, () => got.forEach(([id, text]) => put(k, id, text)), { stay: true });
+  }
+  function fillHoles() {
+    const k = item, holes = holeAsks(S, c, k), bad = holes.some(h => { const v = drafts.get(`${k}/${h.id}`)?.trim(); return v && v !== "分からない" && !/^\d+$/.test(v); }); if (bad) return toast("件数は、0以上の整数で入れる");
+    const got = holes.filter(h => /^\d+$/.test(drafts.get(`${k}/${h.id}`)?.trim() ?? "")); if (!got.length) return toast("数を入れる。分からなければ、空のままでよい");
+    const values = got.map(h => +drafts.get(`${k}/${h.id}`)); holes.forEach(h => drafts.delete(`${k}/${h.id}`));
+    change("実際の件数を入れた", () => { revise(S, c, k, x => got.forEach((h, i) => { x[h.list][h.index][h.field] = values[i]; }), { state: got.length === holes.length ? "Valid" : "Unknown", said: "件数は、人が入れた", by: me() }); if (got.length === holes.length) latest(c, k).open = []; }, { stay: true });
+  }
+  function verdict(v) { const k = here(), text = $("#j-why").value.trim(); change({ proved: `「${n(k)}」を、実物で確かめた`, read: `「${n(k)}」は合っているとした`, wrong: `「${n(k)}」を、違うとした` }[v], () => judge(c, k, v, text, me()), { stay: v !== "wrong" }); }
 
   const FIELD = "input,select,textarea", picks = el => el.matches("select,input[type=checkbox],input[type=radio],input[type=date],input[type=time]");
   // 日本語の変換の途中では描き直さない
   const field = wanted => e => { const el = e.target; if (el.closest?.("[data-live]") && el.matches(FIELD) && el.dataset.act && picks(el) === wanted && !e.isComposing) options.act(el, el.matches("input[type=checkbox]") ? el.checked : el.value); };
   document.addEventListener("change", field(true)); document.addEventListener("input", field(false)); document.addEventListener("compositionend", field(false));
-  document.addEventListener("submit", e => { if (e.target.closest("[data-live]")) e.preventDefault(); });
+  document.addEventListener("input", e => { if (e.target.dataset?.draft) { drafts.set(e.target.dataset.draft, e.target.value); $$(`[data-fill="${CSS.escape(e.target.dataset.draft)}"]`).forEach(b => b.setAttribute("aria-pressed", String(b.dataset.v === e.target.value))); } });
+  document.addEventListener("focusout", () => setTimeout(settle)); dlg.addEventListener("close", () => setTimeout(settle)); addEventListener("hashchange", () => { fromHash(); draw(); });
+  document.addEventListener("submit", e => { if (e.target.closest("[data-live],#road")) e.preventDefault(); });
   document.addEventListener("click", e => {
     if (e.target.closest("[data-live]")) {
       if (e.target.closest("a")) e.preventDefault();   // 画面の中のリンクで、道具から離れない
@@ -439,6 +516,10 @@ function start() {
     const d = t.dataset;
     if (d.do) return locked() && EDITS.includes(d.do) ? undefined : ACT[d.do]?.(t);
     if (d.gap) { const [k, x] = d.gap.split(":"), g = r.info[k].gaps[+x]; return openArtifact(k, g.at); }
+    if (d.phase) return goPhase(d.phase);
+    if (d.item !== undefined) return goItem(d.item);
+    if (d.fill) { drafts.set(d.fill, drafts.get(d.fill) === d.v ? "" : d.v); return road(); }
+    if (d.view) { map = d.view === "map"; impact = null; draw(); if (map) fitAll(); return; }
     if (d.open) return openArtifact(d.open);
     if (d.pop) return pop(d.pop);
     if (d.z !== undefined) { const b = V.getBoundingClientRect(); return +d.z ? zoomAt(cam.z * (+d.z > 0 ? 1.35 : 1 / 1.35), b.width / 2, b.height / 2) : fitAll(true); }
@@ -448,7 +529,7 @@ function start() {
     if (d.mode) return editDialog($("#e-key").value, d.mode);
     if (d.hand) return handDialog($("#h-key").value, d.hand);
     if (d.sheet) return exportDialog(d.sheet);
-    if (t.id === "b-case") return pop("case"); if (t.id === "b-route") return pop("route"); if (t.id === "b-hand") return handDialog(); if (t.id === "b-add") return editDialog(r.steps.find(s => !latest(c, s.key))?.key ?? r.next?.key ?? S.keys[0], "paste");
+    if (t.id === "b-case") return pop("case"); if (t.id === "b-route") return pop("route"); 
   });
   document.addEventListener("change", e => {
     const t = e.target; if (t.closest("[data-live]")) return;
@@ -461,7 +542,7 @@ function start() {
   function step(by) { const order = Object.keys(L.pos).sort((a, b) => L.pos[a].x - L.pos[b].x || L.pos[a].y - L.pos[b].y); openArtifact(order[(order.indexOf(open) + by + order.length) % order.length]); }
   document.addEventListener("keydown", e => {
     if (dlg.open || e.target.matches?.(FIELD)) return;
-    if (e.key === "Escape") { if (popName) closePop(); else if (open) closeStage(); else if (impact) { impact = null; draw(); } return; }
+    if (e.key === "Escape") { if (popName) closePop(); else if (open) closeStage(); else if (impact) { impact = null; draw(); } else if (!map && item) goItem(""); else if (!map && phase) goPhase(phase); return; }
     if ((e.metaKey || e.ctrlKey) && e.key === "z" && !e.shiftKey) { e.preventDefault(); return takeBack(); }
     if (e.metaKey || e.ctrlKey || e.altKey) return;
     if ((e.key === "Enter" || e.key === " ") && e.target.dataset.art) { e.preventDefault(); return openArtifact(e.target.dataset.art); }
@@ -470,12 +551,12 @@ function start() {
   });
 
   // 見るだけのとき、つながるまでの間は、変える操作を止める
-  const EDITS = ["asis", "ok", "ng", "edit", "memo", "pick", "scope", "out", "counts", "later", "approve", "omemo", "oask", "fact", "import", "reset", "undo", "proved", "read", "wrong", "edit-ok", "hand-ok", "import-ok"];
-  function lock(root = document) { if (!locked()) return; $$("[data-do]", root).forEach(b => { if (EDITS.includes(b.dataset.do)) b.disabled = true; }); $$("#b-add,[data-route],[data-real],[data-hand=in]", root).forEach(b => { b.disabled = true; }); }
-  function draw() { bar(); now(); board(); line(); stage(); apply(); const el = $("#toast"); if (impact) { clearTimeout(toastTimer); const l = impact.list.filter(x => !x.already); el.innerHTML = `<span>「${esc(n(impact.key))}」を変えると、${l.length ? counted(l.map(x => x.key)).text + "が古くなる" : "新しく古くなる物は無い"}</span><button data-do="impact-close">見るのをやめる</button>`; el.hidden = false; } else if ($("[data-do=impact-close]", el)) el.hidden = true; $("#b-add").disabled = locked(); showStatus(); }
+  const EDITS = ["asis", "ok", "ng", "edit", "memo", "pick", "scope", "out", "counts", "later", "approve", "omemo", "oask", "fact", "import", "reset", "undo", "proved", "read", "wrong", "edit-ok", "hand-ok", "import-ok", "answer", "fill", "edit-new"];
+  function lock(root = document) { if (!locked()) return; $$("[data-do]", root).forEach(b => { if (EDITS.includes(b.dataset.do)) b.disabled = true; }); $$("[data-route],[data-real],[data-hand=in],[data-fill],[data-draft]", root).forEach(b => { b.disabled = true; }); }
+  function draw() { bar(); now(); road(); board(); line(); stage(); apply(); const el = $("#toast"); if (impact) { clearTimeout(toastTimer); const l = impact.list.filter(x => !x.already); el.innerHTML = `<span>「${esc(n(impact.key))}」を変えると、${l.length ? counted(l.map(x => x.key)).text + "が古くなる" : "新しく古くなる物は無い"}</span><button data-do="impact-close">見るのをやめる</button>`; el.hidden = false; } else if ($("[data-do=impact-close]", el)) el.hidden = true; showStatus(); }
   let wasNarrow = narrow();
-  addEventListener("resize", () => { if (!narrow()) fitAll(); if (open && (wasNarrow !== narrow() || !narrow())) stage(); wasNarrow = narrow(); });
-  async function begin() { recompute(); drawnOnce = true; draw(); fitAll(); document.documentElement.dataset.ready = "1"; }
+  addEventListener("resize", () => { if (!narrow()) fitAll(); if (open && (wasNarrow !== narrow() || !narrow())) stage(); if (wasNarrow !== narrow()) road(); wasNarrow = narrow(); });
+  async function begin() { recompute(); fromHash(); drawnOnce = true; draw(); fitAll(); document.documentElement.dataset.ready = "1"; }
   const loading = adapter.load().then(async saved => {
     await measured;
     ready = true;
@@ -486,7 +567,7 @@ function start() {
       else if (got.left) notice = leftText(got.left);
       else if (got.dropped) notice = `前の版での判断のうち${got.dropped}件は、いまの案件に当てはまらないため外しました。`;
     }
-    options.reset(); await begin();
+    options.reset(); await begin(); settle();
   });
   if (framed) setTimeout(() => { if (!drawnOnce) measured.then(() => { if (!drawnOnce) begin(); }); }, HOST_PATIENCE);
   return loading;

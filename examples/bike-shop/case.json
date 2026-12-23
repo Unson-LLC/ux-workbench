@@ -3,9 +3,21 @@
   "id": "bike-shop",
   "version": "2",
   "title": "予約の変更",
-  "routes": [ "redesign", "automation" ],
+  "routes": [ "redesign", "automation", "field-test" ],
   "extra": { "flow": [ "authority" ] },
   "extraReason": "お客さんが自分で変えられる範囲で、流れが変わるため",
+  "asks": {
+    "authority": [
+      {
+        "id": "q1",
+        "text": "予約の取りやめを、お客さんが自分でしてよいですか",
+        "why": "記録に、取りやめの決まりが見つからなかった",
+        "choices": [ "よい", "前の日までならよい", "店に連絡してもらう" ],
+        "by": { "kind": "ai", "name": "AI（工程の下書き）" },
+        "at": "2026-12-18"
+      }
+    ]
+  },
   "artifacts": {
     "brief": {
       "versions": [
@@ -81,7 +93,7 @@
           "v": 1,
           "at": "2026-12-16",
           "by": { "kind": "ai", "name": "AI（工程の下書き）" },
-          "state": "Hypothesis",
+          "state": "Valid",
           "content": {
             "view": "roles",
             "roles": [
@@ -95,7 +107,8 @@
           "basis": [ "事実 E1〜E6" ],
           "overturn": [ "店員が、店主に聞かずに返事をしている" ],
           "open": [ "お客さんの恐れ" ],
-          "check": "聞き取りの記録と照らした"
+          "check": "聞き取りの記録と照らした",
+          "verdict": { "verdict": "read", "why": "店の3人の受け持ちは、このとおり", "at": "2026-12-18", "by": { "kind": "human", "name": "店主" } }
         }
       ]
     },
@@ -105,7 +118,7 @@
           "v": 1,
           "at": "2026-12-16",
           "by": { "kind": "ai", "name": "AI（工程の下書き）" },
-          "state": "Hypothesis",
+          "state": "Valid",
           "content": {
             "view": "states",
             "nodes": [
@@ -132,7 +145,8 @@
           "basis": [ "事実 E3〜E5", "予約台帳の書き方" ],
           "overturn": [ "台帳に、この図に無い印がある" ],
           "open": [ "相談中の予約の扱い" ],
-          "check": "台帳の書き方と照らした。実際の変更は見ていない"
+          "check": "台帳の書き方と照らした。実際の変更は見ていない",
+          "verdict": { "verdict": "read", "why": "台帳の印と合っていた", "at": "2026-12-18", "by": { "kind": "human", "name": "店主" } }
         }
       ]
     },
@@ -142,7 +156,7 @@
           "v": 1,
           "at": "2026-12-16",
           "by": { "kind": "ai", "name": "AI（工程の下書き）" },
-          "state": "Hypothesis",
+          "state": "Valid",
           "content": {
             "view": "rules",
             "rules": [
@@ -192,7 +206,8 @@
           "basis": [ "店主への聞き取り", "予約台帳3か月分" ],
           "overturn": [ "店員によって判断が違う" ],
           "open": [ "前の日の夜の扱い" ],
-          "check": "条件を1つ変えた予測を、台帳の記録と比べた"
+          "check": "条件を1つ変えた予測を、台帳の記録と比べた",
+          "verdict": { "verdict": "read", "why": "前の日の夜だけは、その日の店番に聞く", "at": "2026-12-18", "by": { "kind": "human", "name": "店主" } }
         }
       ]
     },

@@ -3,6 +3,7 @@ import { cp, mkdtemp, rename, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { initCase } from "../src/cli/init.js";
 
 export async function legacyCase(dir) {
   const to = await mkdtemp(join(tmpdir(), "uxw-"));
@@ -10,4 +11,11 @@ export async function legacyCase(dir) {
   await rm(join(to, "assets"), { recursive: true, force: true });
   await rename(join(to, "board.json"), join(to, "case.json"));
   return to;
+}
+
+/** 中身の無い案件。 */
+export async function blankCase() {
+  const dir = await mkdtemp(join(tmpdir(), "uxw-"));
+  await initCase(dir, { title: "取り置きの見直し" });
+  return dir;
 }

@@ -9,7 +9,7 @@ const source = new URL("../", import.meta.url);
 const read = path => readFile(new URL(path, source), "utf8");
 // 依存される側から順に並べる。0.1 の形の案件（uxw.case/1）は engine、いまの形（uxw.case/2）は board で開く
 const ENGINE = ["engine/model.js", "engine/layout.js", "engine/adapters.js", "engine/engine.js"];
-const BOARD = ["engine/model.js", "engine/adapters.js", "board/plan.js", "board/checks.js", "board/work.js", "board/views.js", "board/options.js", "board/store.js", "board/app.js"];
+const BOARD = ["engine/model.js", "engine/adapters.js", "board/plan.js", "board/checks.js", "board/work.js", "board/views.js", "board/options.js", "board/road.js", "board/store.js", "board/app.js"];
 
 /** 道具のモジュールを1つのスクリプトにつなぐ。import は1行、export は宣言の前だけ、という約束で書いてある。 */
 export async function bundleEngine(version, kind = "engine") {
@@ -24,7 +24,8 @@ const forScript = code => code.replace(/<\/(script)/gi, "<\\/$1").replace(/<!--/
 // 案件が自分のスクリプトだけを srcdoc の iframe で動かして避けられる。delete は、案件が巻き上げで差し替えられない。
 const LOCK = ["RTCPeerConnection", "webkitRTCPeerConnection", "mozRTCPeerConnection"].map(name => `delete window.${name};`).join(" ");
 const STRICT = /^(?:\s|\/\/[^\n]*\n|\/\*[\s\S]*?\*\/)*(["'])use strict\1/;
-const lockScreen = code => `${STRICT.test(code) ? '"use strict"; ' : ""}${LOCK}\n${code}`;
+// もう付いている物には、重ねて付けない（画面から戻った HTML を、もう一度組み立てることがある）
+const lockScreen = code => code.startsWith(LOCK) || code.startsWith(`"use strict"; ${LOCK}`) ? code : `${STRICT.test(code) ? '"use strict"; ' : ""}${LOCK}\n${code}`;
 const hash = code => `'sha256-${createHash("sha256").update(code).digest("base64")}'`;
 
 /** 道具のCSSを、題材の画面（.screen と .card の中）に効かせない。詳細度は変えない。 */

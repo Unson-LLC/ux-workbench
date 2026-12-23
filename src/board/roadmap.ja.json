@@ -1,0 +1,198 @@
+{
+  "phases": [
+    { "id": "know", "name": "現場を知る", "line": "頼まれたことと、いま起きていることを集める", "keys": [ "brief", "evidence", "surface", "context", "states", "rules", "cause" ] },
+    { "id": "aim", "name": "目的を決める", "line": "だれの、何が変われば成功かを決める", "keys": [ "target" ] },
+    { "id": "trim", "name": "仕事を減らし、任せ方を決める", "line": "やめる仕事、自動にする仕事、人が決める仕事を分ける", "keys": [ "work", "authority" ] },
+    { "id": "shape", "name": "体験と構造を描く", "line": "使う人の始めから終わりまでと、画面の並びを決める", "keys": [ "experience", "objects", "ia", "flow" ] },
+    {
+      "id": "choose",
+      "name": "画面を選ぶ",
+      "line": "案を触って比べ、1つに決める",
+      "keys": [ "criterion", "patterns", "tokens", "content", "question", "decisions", "prototype", "scope", "mock" ]
+    },
+    { "id": "verify", "name": "確かめる", "line": "実物を使ってもらい、効いたかを見る", "keys": [ "issues", "task", "finding", "baseline", "outcome", "impact" ] }
+  ],
+  "items": {
+    "brief": {
+      "why": "何のために始めたかを、頼んだ人の言葉で残し、途中で目的がずれないようにする。",
+      "how": "依頼の文、議事録、聞き取りから、本人の言葉をそのまま写す。言い換えない。変えてほしいことと、守ることを分ける。",
+      "needs": [
+        { "text": "困っていること", "from": "human", "path": "quote", "id": "trouble", "ask": "だれが、どんなときに困っていますか" },
+        { "text": "変えてほしいこと", "from": "human", "path": "wants", "id": "wants", "ask": "どうなれば、よくなったと言えますか" },
+        { "text": "守ること", "from": "human", "path": "keeps", "id": "keeps", "ask": "変えてはいけないことはありますか" }
+      ]
+    },
+    "evidence": {
+      "why": "思い込みで進めないように、実際に起きたことを出どころつきで集める。",
+      "needs": [
+        { "text": "記録や資料の場所", "from": "human", "path": "@basis", "id": "where", "ask": "記録や資料は、どこにありますか（フォルダ、URL、議事録の名前）" },
+        { "text": "実際に起きたこと", "from": "ai", "path": "facts.*.text" },
+        { "text": "いまの手間", "from": "ai", "path": "steps.*.name" },
+        { "text": "見ていないこと", "from": "ai", "path": "unseen" }
+      ]
+    },
+    "surface": {
+      "why": "いまの画面を手元に置き、何を残して何を変えるかを、同じ物を見て話せるようにする。",
+      "how": "いまの画面を開いて写す。画像は案件の assets に置き、何の画面かを1つずつ書く。見ていない画面は、見ていないと書く。",
+      "needs": [
+        { "text": "いまの画面の場所", "from": "human", "path": "@basis", "id": "place", "ask": "いまの画面は、どこで見られますか（URL、アプリの名前）" },
+        { "text": "主な画面の画像", "from": "ai", "path": "images.*.caption" }
+      ]
+    },
+    "context": {
+      "why": "だれが何を引き受けているかを分け、だれかを困らせる案を避ける。",
+      "needs": [
+        { "text": "関わる役割", "from": "ai", "path": "roles.*.name" },
+        { "text": "めざすこと", "from": "ai", "path": "roles.*.goal" },
+        { "text": "恐れていること", "from": "human", "path": "roles.*.fear" },
+        { "text": "引き受けること", "from": "ai", "path": "roles.*.duty" },
+        { "text": "止める力", "from": "human", "path": "roles.*.veto" }
+      ]
+    },
+    "states": {
+      "why": "仕事が今どこにあるかの呼び名をそろえ、途中で止まる所を見つける。",
+      "needs": [
+        { "text": "状態の名前", "from": "ai", "path": "nodes.*.label" },
+        { "text": "次へ進むきっかけ", "from": "ai", "path": "edges.*.label" },
+        { "text": "いまの回避策", "from": "ai", "path": "workarounds" }
+      ]
+    },
+    "rules": {
+      "why": "人が頭の中でしている判断を書き出し、仕組みに任せられるかを見分ける。",
+      "needs": [
+        { "text": "判断の条件", "from": "ai", "path": "rules.*.when" },
+        { "text": "見ている物", "from": "ai", "path": "rules.*.see" },
+        { "text": "間違えたときに失う物", "from": "human", "path": "rules.*.lose" },
+        { "text": "条件を変えたときの実際", "from": "ai", "path": "rules.*.actual" }
+      ]
+    },
+    "cause": {
+      "why": "目に見える不便ではなく、もとの原因を直せるようにする。",
+      "needs": [ { "text": "症状が起きる手順", "from": "ai" }, { "text": "原因の仮説（2つ以上）", "from": "ai" }, { "text": "仮説を見分ける観察", "from": "ai" } ]
+    },
+    "target": {
+      "why": "どの案がよいかを、好みではなく結果で選べるようにする。",
+      "needs": [
+        { "text": "だれの、どんな結果か", "from": "ai", "path": "outcome" },
+        { "text": "守ること", "from": "ai", "path": "keeps" },
+        { "text": "失敗の測り方", "from": "ai", "path": "fails.*.text" },
+        { "text": "いまの値", "from": "human", "path": "fails.*.value" }
+      ]
+    },
+    "work": {
+      "why": "画面を作る前に、なくせる仕事をなくす。",
+      "needs": [
+        { "text": "いまの仕事", "from": "ai", "path": "rows.*.work" },
+        { "text": "自動にしたときの負担", "from": "ai", "path": "rows.*.auto" },
+        { "text": "どれにするかの案", "from": "ai", "path": "rows.*.pick" }
+      ]
+    },
+    "authority": {
+      "why": "だれが決め、だれが取り消せるかを、作る前に決める。",
+      "needs": [
+        { "text": "すること", "from": "ai", "path": "acts.*.act" },
+        { "text": "する人", "from": "ai", "path": "acts.*.run" },
+        { "text": "認める条件", "from": "human", "path": "acts.*.approve" },
+        { "text": "取り消し方", "from": "ai", "path": "acts.*.undo" },
+        { "text": "失敗を引き受ける人", "from": "human", "path": "acts.*.fail" }
+      ]
+    },
+    "experience": {
+      "why": "ふだんだけでなく、始めるときとうまくいかないときまで、抜けなく考える。",
+      "needs": [ { "text": "役割ごとの話", "from": "ai", "path": "stories.*.title" }, { "text": "今回やる範囲", "from": "human", "path": "stories.*.slice" } ]
+    },
+    "objects": {
+      "why": "画面に出る物の呼び名と、だれが何をできるかをそろえる。",
+      "needs": [ { "text": "扱う物の呼び名", "from": "ai", "path": "objects.*.name" }, { "text": "物ごとの項目", "from": "ai", "path": "objects.*.attributes" } ]
+    },
+    "ia": {
+      "why": "決めるときに要る物が、同じ画面で見えるようにする。",
+      "needs": [
+        { "text": "入口", "from": "ai", "path": "entry" },
+        { "text": "場所の分け方", "from": "ai", "path": "places.*.name" },
+        { "text": "決めるときに見える物", "from": "ai", "path": "judgments.*.seen" }
+      ]
+    },
+    "flow": {
+      "why": "始めから終わりまで、途中で切れたり取り消したりしても、行き止まりがないようにする。",
+      "needs": [
+        { "text": "手順", "from": "ai", "path": "flows.*.title" },
+        { "text": "うまくいかないとき", "from": "ai", "path": "edge_cases" },
+        { "text": "実在のアプリとの比較", "from": "ai", "path": "reference_check.source" }
+      ]
+    },
+    "criterion": {
+      "why": "ほかの例を見る前に、何を比べるかを決め、見た目の好みに流されないようにする。",
+      "how": "目的と、判断が難しい所から、比べる軸を2〜4つ決める。例を探す前に決める。",
+      "needs": [ { "text": "比べる軸", "from": "ai", "path": "@basis" } ]
+    },
+    "patterns": { "why": "同じ悩みを解いた実在の画面を見て、案の幅を広げる。", "needs": [ { "text": "実在の例と出典", "from": "ai" }, { "text": "採る所と、採らない理由", "from": "ai" } ] },
+    "tokens": {
+      "why": "いまの画面となじむように、色と字の決まりを引き継ぐ。",
+      "needs": [
+        { "text": "色", "from": "ai", "path": "colors.*.name" },
+        { "text": "字の大きさ", "from": "ai", "path": "type.*.name" },
+        { "text": "決まり", "from": "ai", "path": "rules" }
+      ]
+    },
+    "content": {
+      "why": "少ない見本では問題なく見える画面が、実際の量で崩れないようにする。",
+      "how": "台帳や記録から、種類ごとの実際の件数と、長い名前や空の物を集める。件数が分からない所は null にする。",
+      "needs": [ { "text": "載せる種類", "from": "ai", "path": "rows.*.kind" }, { "text": "実際の件数", "from": "human", "path": "rows.*.real", "each": "「{kind}」は、実際に何件ありますか" } ]
+    },
+    "question": {
+      "why": "作って試す所を、判断が分かれる1点に絞る。",
+      "how": "決め手がなく、触れば分かる問いを1つ選ぶ。答えが出たときに、何が変わるかを書く。",
+      "needs": [ { "text": "判断が分かれる所", "from": "human", "path": "@basis", "id": "point", "ask": "いちばん意見が分かれているのは、どこですか" } ]
+    },
+    "decisions": {
+      "why": "決めたことと、やめたことの理由を残し、後から同じ話に戻らないようにする。",
+      "how": "依頼、議事録、前の版から、もう決まっていることを出どころつきで集める。まだ決まっていない所は、触れる案を2つ以上並べる（board.json）。どれにするかは人が選ぶ。",
+      "needs": [ { "text": "もう決まっていること", "from": "ai", "path": "ledger.decisions.*.text" } ]
+    },
+    "prototype": {
+      "why": "本物を作る前に、いちばん迷う所だけを安く試す。",
+      "needs": [ { "text": "試す画面", "from": "ai", "path": "images.*.caption" }, { "text": "固定で書いた値の扱い", "from": "ai", "path": "fixed_values.values.*.value" } ]
+    },
+    "scope": {
+      "why": "軽い直しが、気づかないうちに大きな作り直しにならないようにする。",
+      "how": "変える画面と、変えない画面を並べる。流れが変わるなら、軽い直しでは進めない。",
+      "needs": [ { "text": "変えてよい所", "from": "human", "path": "@basis", "id": "edge", "ask": "どこまで変えてよいですか" } ]
+    },
+    "mock": {
+      "why": "決めたことを1つの画面にまとめ、作る前に触って確かめる。",
+      "needs": [ { "text": "主な画面", "from": "ai", "path": "images.*.caption" }, { "text": "固定で書いた値の扱い", "from": "ai", "path": "fixed_values.values.*.value" } ]
+    },
+    "issues": {
+      "why": "使う人がつまずく所を、作り手の目で先に見つける。",
+      "needs": [
+        { "text": "見た画面", "from": "ai", "path": "screens.*.name" },
+        { "text": "つまずく所", "from": "ai", "path": "screens.*.pins" },
+        { "text": "まだ確かめていないこと", "from": "ai", "path": "unchecked" }
+      ]
+    },
+    "task": {
+      "why": "試す人にしてもらうことをそろえ、結果を比べられるようにする。",
+      "how": "実際の場面を1つ選び、画面の言葉を使わずに頼む文を書く。どこで終わりとするかも決める。",
+      "needs": [ { "text": "してもらうこと", "from": "ai", "path": "@basis" } ]
+    },
+    "finding": {
+      "why": "説明なしで使えるかを、実際に使う人で確かめる。",
+      "needs": [ { "text": "試した人の様子", "from": "human", "path": "@basis", "id": "seen", "ask": "試した人は、どこで迷いましたか（だれが、いつ、何人）" } ]
+    },
+    "baseline": {
+      "why": "変える前の値を残し、後で比べられるようにする。",
+      "how": "記録から、数え方と期間をそろえて取る。記録が無ければ、無いと書く。",
+      "needs": [ { "text": "変える前の値", "from": "human", "path": "@basis", "id": "before", "ask": "変える前の値はいくつですか（件数や時間と、いつの値か）" } ]
+    },
+    "outcome": {
+      "why": "変えた後の値を、前と同じ数え方で残す。",
+      "how": "前の値と同じ数え方、同じ長さの期間で取る。",
+      "needs": [ { "text": "変えた後の値", "from": "human", "path": "@basis", "id": "after", "ask": "変えた後の値はいくつですか（件数や時間と、いつの値か）" } ]
+    },
+    "impact": {
+      "why": "本当に良くなったか、負担がほかの人へ移っただけではないかを見る。",
+      "needs": [ { "text": "前と後の差", "from": "ai" }, { "text": "ほかの原因", "from": "ai" }, { "text": "負担が移った先", "from": "ai" } ]
+    }
+  }
+}

@@ -36,8 +36,8 @@ export function localAdapter(data, getStorage) {
  * 埋め込み先への保存。親とのやり取りは、最初の1往復だけ window で行い、以後は渡された port だけを使う。
  * onChange は、つながり方が変わったときに呼ばれる。
  */
-export function hostAdapter(data, { self, parent, onChange = () => {}, timeout = REPLY_TIMEOUT, maxBytes = MAX_DECISIONS_BYTES }) {
-  let port = null, revision = null, readOnly = true, user = "", stopped = null, count = 0, hostStatus = false;
+export function hostAdapter(data, { self, parent, onChange = () => {}, onCase = null, timeout = REPLY_TIMEOUT, maxBytes = MAX_DECISIONS_BYTES }) {
+  let port = null, revision = null, readOnly = true, user = "", stopped = null, count = 0, hostStatus = false, live = false, keeper = "埋め込み先";
   const waiting = new Map();
   let label = "埋め込み先の返事を待っています", connected = false;
 
@@ -54,9 +54,15 @@ export function hostAdapter(data, { self, parent, onChange = () => {}, timeout =
     if (message.type === "uxw.saved") {
       if (!waiting.has(message.requestId)) return;
       revision = message.revision ?? null;
+      if (live && message.case) onCase(message.case, { saved: true });
       settle(message.requestId, { ok: true, revision });
+    } else if (message.type === "uxw.case" && live && message.case?.id === data.id) {
+      // 案件の側が変わった。保存していない変更は、受け取った側で載せ替えて、もう一度送る
+      revision = message.revision ?? null;
+      onCase(message.case, { assets: message.assets });
     } else if (message.type === "uxw.error") {
       const code = ["conflict", "forbidden", "invalid", "unavailable"].includes(message.code) ? message.code : "unavailable";
+      if (code === "conflict" && live) return settle(message.requestId, { ok: true, revision });
       if (code === "conflict" && waiting.has(message.requestId)) stopped = "conflict";
       settle(message.requestId, { ok: false, code, told: true, message: typeof message.message === "string" ? message.message.slice(0, 200) : "" });
     }
@@ -78,10 +84,12 @@ export function hostAdapter(data, { self, parent, onChange = () => {}, timeout =
       revision = m.revision ?? null;
       readOnly = m.readOnly === true;
       hostStatus = m.hostStatus === true;
+      live = m.live === true && !!onCase;
+      if (typeof m.keeper === "string" && m.keeper) keeper = m.keeper.slice(0, 40);
       if (Number.isFinite(m.saveTimeoutMs)) timeout = Math.min(Math.max(m.saveTimeoutMs, 1000), 120000);
       user = typeof m.user?.label === "string" ? m.user.label.slice(0, 80) : "";
       connected = true;
-      label = readOnly ? "閲覧のみ" : "埋め込み先に保存";
+      label = readOnly ? "閲覧のみ" : `${keeper}に保存`;
       resolve(m.decisions ?? null);
       onChange();
     });
@@ -92,6 +100,10 @@ export function hostAdapter(data, { self, parent, onChange = () => {}, timeout =
     kind: "host",
     get readOnly() { return readOnly; },
     get hostStatus() { return hostStatus; },
+    get live() { return live; },
+    get keeper() { return keeper; },
+    /** 開いている場所を知らせる。案件の側が画面を読み直しても、同じ所に戻れる。 */
+    place(hash) { if (live) port.postMessage({ type: "uxw.place", hash }); },
     load: () => loaded,
     save(decisions) {
       if (!port) return Promise.resolve({ ok: false, code: "unavailable", message: label });
