@@ -4,39 +4,59 @@ import { checkCase } from "./check.js";
 import { buildCase } from "./build.js";
 import { initCase } from "./init.js";
 import { serveCase } from "./serve.js";
+import { importWork, upgradeCase } from "./move.js";
+import { copySkills } from "./skills.js";
 
 const USAGE = `使い方
   ux-workbench init <dir>                  ひな形を置く
   ux-workbench check <dir>                 案件を検査する
   ux-workbench build <dir> -o out.html     1つのHTMLにまとめる
   ux-workbench serve <dir> [--port 4173]   手元で開く（127.0.0.1 のみ）
+  ux-workbench import <変更.json> <dir>    画面で書き出した変更を、案件に入れる
+  ux-workbench skills <dir>                UX Stack と手引きのスキルを写す
+  ux-workbench upgrade <旧> <新> [--decisions 判断.json]   0.1 の案件を、いまの形に移す
 `;
 
 export async function main(argv) {
   let parsed;
   try {
-    parsed = parseArgs({ args: argv, allowPositionals: true, options: { output: { type: "string", short: "o" }, port: { type: "string", short: "p" }, help: { type: "boolean", short: "h" } } });
+    parsed = parseArgs({ args: argv, allowPositionals: true, options: { output: { type: "string", short: "o" }, port: { type: "string", short: "p" }, decisions: { type: "string" }, help: { type: "boolean", short: "h" } } });
   } catch (error) { console.error(error.message + "\n\n" + USAGE); return 2; }
-  const { values, positionals: [command, dir, ...rest] } = parsed;
+  const { values, positionals: [command, dir, second, ...rest] } = parsed;
   if (values.help) { console.log(USAGE); return 0; }
   const port = values.port === undefined ? 4173 : Number(values.port);
-  if (!["init", "check", "build", "serve"].includes(command) || !dir || rest.length || !(Number.isInteger(port) && port >= 0 && port < 65536) || (command === "build" && !values.output)) { console.error(USAGE); return 2; }
+  if (!["init", "check", "build", "serve", "import", "skills", "upgrade"].includes(command) || !dir || ["import", "upgrade"].includes(command) !== !!second || rest.length || !(Number.isInteger(port) && port >= 0 && port < 65536) || (command === "build" && !values.output)) { console.error(USAGE); return 2; }
   const report = warnings => warnings.forEach(w => console.error("注意  " + w));
   try {
     if (command === "init") {
       await initCase(dir);
       console.log(`${dir} にひな形を置きました。\n次: ux-workbench serve ${dir}`);
     } else if (command === "check") {
-      const { errors, warnings } = await checkCase(dir);
+      const { errors, warnings, next, gaps } = await checkCase(dir);
       report(warnings);
       errors.forEach(e => console.error("エラー  " + e));
       if (errors.length) { console.error(`${errors.length}件を直してください`); return 1; }
-      console.log("問題はありません");
+      console.log("形に問題はありません");
+      if (gaps) {
+        gaps.forEach(g => console.log("見落とし  " + g.text));
+        console.log(next ? `次: ${next.key}（${next.who === "human" ? "人の番" : "AIの番"}）` : "次: この経路でやることは残っていない");
+      }
     } else if (command === "build") {
       const { html, warnings } = await buildCase(dir);
       report(warnings);
       await writeFile(values.output, html);
       console.log(`${values.output} に書きました（${Math.ceil(Buffer.byteLength(html) / 1024)}KB）`);
+    } else if (command === "import") {
+      const { left, dropped } = await importWork(dir, second);
+      console.log(`${second}/case.json に変更を入れました`);
+      if (left.length) console.error(`注意  案件の側が新しいため、入れなかった物: ${left.join("、")}`);
+      if (dropped) console.error(`注意  いまの案件に当てはまらない判断を${dropped}件外しました`);
+    } else if (command === "skills") {
+      console.log(`${dir} に ${(await copySkills(dir)).length}個のスキルを置きました`);
+    } else if (command === "upgrade") {
+      const { dropped } = await upgradeCase(dir, second, values.decisions);
+      console.log(`${second} に、いまの形の案件を置きました。元のフォルダは変えていません。\n次: ux-workbench serve ${second}`);
+      if (dropped) console.error(`注意  いまの案件に当てはまらない判断を${dropped}件外しました`);
     } else {
       const { errors, warnings } = await checkCase(dir);
       report(warnings);

@@ -28,6 +28,7 @@ jobs:
           npm pack --pack-destination "$RUNNER_TEMP"
           cd "$(mktemp -d)" && npm init -y > /dev/null && npm install "$RUNNER_TEMP"/unson-ux-workbench-*.tgz
           npx ux-workbench init my-case && npx ux-workbench check my-case && npx ux-workbench build my-case -o out.html && test -s out.html
+          npx ux-workbench skills agent-skills && python3 agent-skills/ux-mode/scripts/check.py
   browser:
     runs-on: ubuntu-24.04
     timeout-minutes: 15

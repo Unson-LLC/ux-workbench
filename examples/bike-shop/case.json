@@ -1,101 +1,661 @@
 {
-  "schema": "uxw.case/1",
+  "schema": "uxw.case/2",
   "id": "bike-shop",
-  "version": "1",
+  "version": "2",
   "title": "予約の変更",
-  "labels": { "confirmed": "記録で確認" },
-  "frames": { "phone": { "width": 360, "height": 640, "radius": 34 } },
-  "facts": [
-    { "id": "calls", "short": "変更の電話が多い", "text": "変更の電話が週23件。作業中の手が、そのたびに止まる。", "source": "電話の記録2週間分", "status": "confirmed" },
-    { "id": "pass", "short": "8割はそのまま通る", "text": "変更の8割は、空いていればそのまま受けている。", "source": "予約台帳3か月分", "status": "confirmed" },
-    { "id": "shy", "short": "電話をためらう", "text": "電話しにくくて、連絡なしで来ない人がいる。", "source": "店主の話。件数は未確認", "status": "hypothesis" },
-    { "id": "staff", "short": "作業できない枠がある", "text": "整備できる人がいない枠へ動かし、作業できずに帰したことがある。", "source": "店員1人の話。回数は未確認", "status": "hypothesis" }
-  ],
-  "scope": [
-    { "id": "move", "who": "お客さん", "short": "日時を変える", "text": "都合が悪くなったら、自分で日時を変える", "in": true },
-    { "id": "undo", "who": "お客さん", "short": "間違いを戻す", "text": "押し間違えたら、元の予約に戻す", "in": true },
-    { "id": "reply", "who": "お店", "short": "店が返事をする", "text": "申し込みや相談に、手の空いたときに返事をする", "in": false },
-    { "id": "close", "who": "お店", "short": "臨時休業で動かす", "text": "臨時休業のとき、予約をまとめて動かす", "in": false }
-  ],
-  "questions": [
-    {
-      "id": "who", "stage": "up", "nav": "任せ方", "title": "変更の仕事を誰に任せるか",
-      "flow": {
-        "lanes": [{ "label": "お客さん", "style": "outline" }, { "label": "仕組み", "style": "muted" }, { "label": "お店", "style": "solid" }],
-        "goneLabel": "店からなくなる仕事"
-      },
-      "current": {
-        "line": "電話1件ごとに、店の手が3回止まる。",
-        "note": "黒い箱が、店の手が止まるところ",
-        "steps": [{ "lane": 0, "text": "電話する" }, { "lane": 2, "text": "手を止めて出る" }, { "lane": 2, "text": "空きを探す" }, { "lane": 0, "text": "口頭で選ぶ" }, { "lane": 2, "text": "台帳を書き直す" }]
-      },
-      "options": [
+  "routes": [ "redesign", "automation" ],
+  "extra": { "flow": [ "authority" ] },
+  "extraReason": "お客さんが自分で変えられる範囲で、流れが変わるため",
+  "artifacts": {
+    "brief": {
+      "versions": [
         {
-          "id": "auto", "name": "すべて自動", "line": "店の手間はなくなる。店の都合に合わない変更も通る。", "needs": ["pass"],
-          "steps": [{ "lane": 0, "text": "日時を選ぶ" }, { "lane": 1, "text": "空きを確かめ\nて変更" }, { "lane": 1, "text": "店へ知らせる" }],
-          "gone": ["電話に出る", "探す", "書き直す"]
-        },
-        {
-          "id": "ok", "name": "店が認める", "line": "店は安心できる。お客さんは返事を待つことになる。",
-          "steps": [{ "lane": 0, "text": "日時を選ぶ" }, { "lane": 1, "text": "仮に押さえる" }, { "lane": 2, "text": "見て認める" }, { "lane": 1, "text": "変更を知らせる" }],
-          "gone": ["電話に出る", "探す", "書き直す"]
-        },
-        {
-          "id": "mix", "name": "例外だけ店", "line": "8割を止めずに通し、合う枠がない人だけを店が受ける。", "needs": ["pass"], "recommended": true,
-          "steps": [{ "lane": 0, "text": "日時を選ぶ" }, { "lane": 1, "text": "いつもの変更\nか見分ける" }, { "lane": 1, "text": "そのまま変更" }, { "lane": 2, "text": "合わないとき\nだけ相談", "rare": true }],
-          "gone": ["電話に出る", "探す", "書き直す"]
+          "v": 1,
+          "at": "2026-12-14",
+          "by": { "kind": "human", "name": "店主" },
+          "state": "Valid",
+          "content": {
+            "view": "brief",
+            "quote": "予約の変更の電話で、作業の手がしょっちゅう止まる。お客さんが自分で変えられるようにしたい。",
+            "quoteNote": "店主の言葉",
+            "wants": [ "お客さんが自分で日時を変えられる", "整備できない枠には動かせない", "間違えたら戻せる" ],
+            "keeps": [ "電話での変更も、これまでどおり受ける", "予約台帳は1つのまま" ]
+          },
+          "inputs": {},
+          "basis": [ "店主への聞き取り" ],
+          "overturn": [ "電話が減っても、手が止まる回数が変わらない" ],
+          "open": [ "臨時休業のときの動かし方" ],
+          "check": "聞き取りの記録と照らした"
         }
       ]
     },
-    {
-      "id": "src", "stage": "up", "nav": "枠の決め方", "title": "選べる枠を何で決めるか",
-      "card": { "height": 330 },
-      "options": [
-        { "id": "open", "name": "空きだけ", "line": "台帳だけで動く。整備できる人がいない枠も出てしまう。" },
-        { "id": "staff", "name": "空きと勤務", "line": "整備できる人がいる枠だけを出す。勤務表の更新が要る。", "needs": ["staff"], "recommended": true },
-        { "id": "time", "name": "勤務と時間", "line": "閉店までに終わる枠だけになる。作業時間の登録も要る。", "needs": ["staff"] }
+    "evidence": {
+      "versions": [
+        {
+          "v": 1,
+          "at": "2026-12-14",
+          "by": { "kind": "ai", "name": "AI（材料集め）" },
+          "state": "Valid",
+          "content": {
+            "view": "facts",
+            "facts": [
+              { "id": "E1", "kind": "record", "text": "変更の電話が、週に23件ある。", "source": "電話の記録2週間分" },
+              { "id": "E2", "kind": "record", "text": "変更の8割は、空いていればそのまま受けている。", "source": "予約台帳3か月分" },
+              { "id": "E3", "kind": "said", "text": "電話のたびに手を止め、台帳を探して、書き直す。", "source": "店主の話" },
+              { "id": "E4", "kind": "seen", "text": "いまの画面は、日付と時刻を選ぶ欄が続くだけ。何から何へ変わるかが出ない。", "source": "予約アプリの画面", "image": "now-pick.png", "look": 0.3 },
+              { "id": "E5", "kind": "seen", "text": "変えた後の画面に、戻し方が書かれていない。", "source": "予約アプリの画面", "image": "now-done.png", "look": 0.35 },
+              { "id": "E6", "kind": "record", "text": "土曜は整備士が休みで、受付だけが店にいる。", "source": "12月の勤務表" },
+              { "id": "G1", "kind": "guess", "text": "電話しにくくて、連絡なしで来ない人がいる。", "source": "店主の話。件数は未確認" },
+              { "id": "G2", "kind": "guess", "text": "整備できる人がいない枠へ動かし、作業できずに帰したことがある。", "source": "店員1人の話。回数は未確認" }
+            ],
+            "steps": [ { "name": "金曜15時へ変える", "now": "5回" }, { "name": "電話で変える", "now": "店の手が3回止まる" } ],
+            "unseen": [ "お客さんが実際に変えている所", "連絡なしで来なかった件数" ]
+          },
+          "inputs": {},
+          "basis": [ "電話の記録、予約台帳、勤務表", "予約アプリの画面" ],
+          "overturn": [ "記録を取った2週間が、いつもより混んでいた" ],
+          "open": [ "お客さんの側の困りごとは、店の人の話でしか分からない" ],
+          "check": "記録と画面を照らした。お客さんには聞いていない"
+        }
       ]
     },
-    {
-      "id": "pick", "stage": "down", "nav": "選び方", "title": "新しい日時をどう選ぶか", "frame": "phone",
-      "options": [
-        { "id": "near", "name": "近い空きを3つ出す", "line": "考えずに選べる。ただし先の日時ほど遠くなる。" },
-        { "id": "week", "name": "週の表から選ぶ", "line": "空きを一度に見比べられる。そのぶん時刻の字は小さい。", "recommended": true },
-        { "id": "day", "name": "日を選んでから時刻", "line": "見慣れた順番で迷わない。日をまたぐ比較は苦手。" },
-        { "id": "dial", "name": "つまみで前後にずらす", "line": "少しずらすだけなら最速。希望日が決まっていると回り道。" }
+    "surface": {
+      "versions": [
+        {
+          "v": 1,
+          "at": "2026-12-14",
+          "by": { "kind": "tool", "name": "画面の撮影" },
+          "state": "Valid",
+          "content": { "view": "live", "show": "base" },
+          "inputs": {},
+          "basis": [ "予約アプリのいまの画面を写した物" ],
+          "overturn": [ "予約アプリの画面が変わる" ],
+          "open": [],
+          "check": "触って、同じ動きになることを確かめた"
+        }
       ]
     },
-    {
-      "id": "diff", "stage": "down", "nav": "伝え方", "title": "何が変わるかをどう伝えるか", "frame": "phone",
-      "options": [
-        { "id": "pair", "name": "前と後を並べる", "line": "見間違いに気づきやすい。場所は取る。" },
-        { "id": "say", "name": "一文で言い切る", "line": "どれだけずれるかまで伝わる。読む必要がある。" },
-        { "id": "btn", "name": "ボタンに書く", "line": "部品を増やさず、押す瞬間に必ず目に入る。", "recommended": true },
-        { "id": "strip", "name": "日の並びに重ねる", "line": "予定の動きが目で分かる。時刻の差は読み取りにくい。" }
+    "context": {
+      "versions": [
+        {
+          "v": 1,
+          "at": "2026-12-16",
+          "by": { "kind": "ai", "name": "AI（工程の下書き）" },
+          "state": "Hypothesis",
+          "content": {
+            "view": "roles",
+            "roles": [
+              { "name": "お客さん", "goal": "都合が悪くなったら、すぐ別の日にしたい", "fear": null, "duty": "約束の時刻に自転車を持って来る", "power": "自分の予約の日時を変える", "veto": "来ない" },
+              { "name": "店主", "goal": "作業の手を止めずに、予約を埋める", "fear": "作業できない人を受けてしまうこと", "duty": "断る、返事をする", "power": "受ける枠と、変えてよい期限", "veto": "予約を断る" },
+              { "name": "整備士", "goal": "決まった時間に作業を終える", "fear": null, "duty": "約束した作業をする", "power": "作業にかかる時間の見立て", "veto": "直せないと伝える" }
+            ],
+            "missing": [ "お客さんと整備士の恐れは、本人に聞いていない" ]
+          },
+          "inputs": { "evidence": 1 },
+          "basis": [ "事実 E1〜E6" ],
+          "overturn": [ "店員が、店主に聞かずに返事をしている" ],
+          "open": [ "お客さんの恐れ" ],
+          "check": "聞き取りの記録と照らした"
+        }
       ]
     },
-    {
-      "id": "undo", "stage": "down", "nav": "戻し方", "title": "間違えたとき、どう戻すか", "frame": "phone",
-      "skip": { "when": { "scope": { "undo": false } }, "text": "今回は作らない" },
-      "options": [
-        { "id": "after", "name": "あとから元に戻せる", "line": "急ぐ人を止めない。店は10分間、元の枠を空けておく。", "recommended": true },
-        { "id": "ask", "name": "変える前に聞き直す", "line": "店の運用は変えずに済む。全員の操作が1回増える。" },
-        { "id": "again", "name": "すぐ選び直せる", "line": "別の日時へ移りやすい。元の枠が残る保証はない。" }
+    "states": {
+      "versions": [
+        {
+          "v": 1,
+          "at": "2026-12-16",
+          "by": { "kind": "ai", "name": "AI（工程の下書き）" },
+          "state": "Hypothesis",
+          "content": {
+            "view": "states",
+            "nodes": [
+              { "id": "booked", "label": "予約あり", "col": 0, "row": 1, "kind": "start" },
+              { "id": "pick", "label": "選び直している", "col": 1, "row": 1 },
+              { "id": "ask", "label": "店に相談中", "col": 1, "row": 2 },
+              { "id": "changed", "label": "変わった", "col": 2, "row": 1 },
+              { "id": "back", "label": "元に戻した", "col": 2, "row": 0 },
+              { "id": "fixed", "label": "確定", "col": 3, "row": 1, "kind": "end" },
+              { "id": "taken", "label": "先に埋まった", "col": 2, "row": 2, "kind": "risk" }
+            ],
+            "edges": [
+              { "from": "booked", "to": "pick", "label": "変える" },
+              { "from": "pick", "to": "changed", "label": "枠を決める" },
+              { "from": "pick", "to": "ask", "label": "合わない" },
+              { "from": "pick", "to": "taken", "label": "ほかの人" },
+              { "from": "changed", "to": "back", "label": "戻す" },
+              { "from": "changed", "to": "fixed", "label": "10分たつ" }
+            ],
+            "unexplained": [ "相談の返事が来る前に、元の予約の日が来たとき" ],
+            "workarounds": [ "電話で「前の予約のままで」と言い直す" ]
+          },
+          "inputs": { "evidence": 1 },
+          "basis": [ "事実 E3〜E5", "予約台帳の書き方" ],
+          "overturn": [ "台帳に、この図に無い印がある" ],
+          "open": [ "相談中の予約の扱い" ],
+          "check": "台帳の書き方と照らした。実際の変更は見ていない"
+        }
+      ]
+    },
+    "rules": {
+      "versions": [
+        {
+          "v": 1,
+          "at": "2026-12-16",
+          "by": { "kind": "ai", "name": "AI（工程の下書き）" },
+          "state": "Hypothesis",
+          "content": {
+            "view": "rules",
+            "rules": [
+              {
+                "when": "行き先が空いていて、整備士がいる",
+                "then": "そのまま変える",
+                "see": "台帳の空き、勤務表",
+                "lose": "ほとんど無い",
+                "change": "整備士が急に休む",
+                "guess": "店が気づいて断る",
+                "actual": "当日まで気づかない",
+                "hit": false
+              },
+              {
+                "when": "合う枠が無い",
+                "then": "店が相談を受ける",
+                "see": "作業の内容、急ぎかどうか",
+                "lose": "作業の手が止まる",
+                "change": "急ぎではない",
+                "guess": "次の週へ回す",
+                "actual": "次の週へ回している",
+                "hit": true
+              },
+              {
+                "when": "前の日の夜に変えたい",
+                "then": "決まりが無い",
+                "see": "閉店の後かどうか",
+                "lose": "翌朝の準備が無駄になる",
+                "change": "部品を取り寄せている",
+                "guess": "断る",
+                "actual": null,
+                "hit": false
+              },
+              {
+                "when": "変えた直後に、戻したい",
+                "then": "元の枠が空いていれば戻す",
+                "see": "元の枠の空き",
+                "lose": "元の枠がほかの人に取られる",
+                "change": "戻す前に、ほかの人が予約する",
+                "guess": "戻せない",
+                "actual": "戻せない",
+                "hit": true
+              }
+            ]
+          },
+          "inputs": { "context": 1, "states": 1 },
+          "basis": [ "店主への聞き取り", "予約台帳3か月分" ],
+          "overturn": [ "店員によって判断が違う" ],
+          "open": [ "前の日の夜の扱い" ],
+          "check": "条件を1つ変えた予測を、台帳の記録と比べた"
+        }
+      ]
+    },
+    "target": {
+      "versions": [
+        {
+          "v": 1,
+          "at": "2026-12-16",
+          "by": { "kind": "ai", "name": "AI（工程の下書き）" },
+          "state": "Hypothesis",
+          "content": {
+            "view": "target",
+            "who": "予約したお客さん",
+            "outcome": "店に電話せず、作業できる日時へ自分で変えられる",
+            "keeps": [ "作業できない枠へは動かさない", "電話での変更も受ける" ],
+            "fails": [ { "text": "変更の電話の件数（週）", "value": "23件" }, { "text": "作業できずに帰した件数", "value": null }, { "text": "変えた後に、戻した件数", "value": null } ],
+            "missing": [ "どこまで電話が減ればよいか、店主が決めていない" ]
+          },
+          "inputs": { "brief": 1 },
+          "basis": [ "依頼 第1版", "事実 E1" ],
+          "overturn": [ "店主が、電話の数より空きを埋めることを大事にしている" ],
+          "open": [ "目標の件数" ],
+          "check": "依頼の言葉と照らした"
+        }
+      ]
+    },
+    "work": {
+      "versions": [
+        {
+          "v": 1,
+          "at": "2026-12-16",
+          "by": { "kind": "ai", "name": "AI（工程の下書き）" },
+          "state": "Hypothesis",
+          "content": {
+            "view": "compare",
+            "rows": [
+              {
+                "work": "変更の電話に出る",
+                "keep": [ "", "作業が止まる" ],
+                "drop": null,
+                "auto": [ "電話、探す、書き直す", "合わない人の相談は残る" ],
+                "hand": null,
+                "pick": "auto",
+                "pickNote": "8割を自動にする"
+              },
+              { "work": "合う枠を探す", "keep": [ "", "台帳を見て答える" ], "drop": null, "auto": [ "探すこと", "勤務表をいつも新しくする手間" ], "hand": null, "pick": "auto" },
+              { "work": "合わない人の相談", "keep": [ "", "その場で答える" ], "drop": null, "auto": null, "hand": [ "作業中の中断", "手の空いたときに返す" ], "pick": "hand" },
+              { "work": "変更の理由を聞く", "keep": [ "", "毎回聞いて書く" ], "drop": [ "聞くこと、書くこと", "理由が分からなくなる" ], "auto": null, "hand": null, "pick": "drop" }
+            ],
+            "missing": [ "勤務表を直す手間の大きさ" ]
+          },
+          "inputs": { "rules": 1, "target": 1 },
+          "basis": [ "判断の規則 第1版", "事実 E1〜E3" ],
+          "overturn": [ "勤務表が、週に何度も変わる" ],
+          "open": [ "理由の記録を、だれかが使っているか" ],
+          "check": "聞き取りと照らした"
+        }
+      ]
+    },
+    "authority": {
+      "versions": [
+        {
+          "v": 1,
+          "at": "2026-12-16",
+          "by": { "kind": "ai", "name": "AI（工程の下書き）" },
+          "state": "Hypothesis",
+          "content": {
+            "view": "authority",
+            "acts": [
+              { "act": "いつもの変更を通す", "run": "仕組み", "approve": "整備士がいる空き枠だけ", "undo": "10分のあいだ、お客さんが戻せる", "fail": "店主" },
+              { "act": "合わない人の相談に答える", "run": "店主", "approve": "いらない", "undo": "もう一度変える", "fail": "店主" },
+              { "act": "変えてよい期限を決める", "run": "店主", "approve": "いらない", "undo": "決まりの画面で直す", "fail": null },
+              { "act": "予約を取りやめる", "run": "お客さん", "approve": null, "undo": null, "fail": null }
+            ],
+            "missing": [ "店主が休みの日に、だれが相談に答えるか" ]
+          },
+          "inputs": { "work": 1 },
+          "basis": [ "減らす仕事 第1版", "店主の答え D-1" ],
+          "overturn": [ "仕組みが通した変更で、作業できない日が出る" ],
+          "open": [ "取りやめの扱い" ],
+          "check": "聞き取りと照らした"
+        }
+      ]
+    },
+    "experience": {
+      "versions": [
+        {
+          "v": 1,
+          "at": "2026-12-16",
+          "by": { "kind": "ai", "name": "AI（工程の下書き）" },
+          "state": "Hypothesis",
+          "content": {
+            "view": "experience",
+            "stories": [
+              { "id": "S-1", "role": "店主", "stage": "onboarding", "title": "変えてよい期限と、受ける枠を決めておく", "slice": "mvp" },
+              { "id": "S-2", "role": "お客さん", "stage": "daily", "title": "自分で日時を変える", "slice": "mvp" },
+              { "id": "S-3", "role": "店主", "stage": "daily", "title": "変わった予約に気づく", "slice": "mvp", "note": "変わったことを店へどう知らせるか、決まっていない" },
+              { "id": "S-4", "role": "お客さん", "stage": "exception", "title": "合う枠が無いとき、店に相談する", "slice": "mvp" },
+              { "id": "S-5", "role": "お客さん", "stage": "exception", "title": "間違えた変更を、元に戻す", "slice": "mvp" },
+              { "id": "S-6", "role": "店主", "stage": "exception", "title": "臨時休業で、予約をまとめて動かす", "slice": "later", "reason": "年に数回なので、今回は電話で受ける" },
+              { "id": "S-7", "role": "整備士", "stage": "handover", "title": "休む日の予約を、別の整備士へ渡す", "slice": "mvp", "note": "整備士が休むと、その日の予約がだれの物か分からなくなる" },
+              { "id": "S-8", "role": "お客さん", "stage": "exit", "title": "予約そのものを取りやめる", "slice": "mvp", "note": "変えるだけで、取りやめる道が無い" }
+            ],
+            "stage_none_reasons": {}
+          },
+          "inputs": { "target": 1, "context": 1 },
+          "basis": [ "目的 第1版", "関わる人 第1版" ],
+          "overturn": [ "店主が「今回は要らない」と決める" ],
+          "open": [ "S-7 と S-8 が今回要るかは、店主に聞いていない" ],
+          "check": "時期5つを順に見た"
+        }
+      ]
+    },
+    "objects": {
+      "versions": [
+        {
+          "v": 1,
+          "at": "2026-12-16",
+          "by": { "kind": "ai", "name": "AI（工程の下書き）" },
+          "state": "Hypothesis",
+          "content": {
+            "view": "objects",
+            "objects": [
+              {
+                "name": "予約",
+                "attributes": [
+                  { "name": "日時", "set_by": [ "お客さん" ], "where": "日時を選ぶ画面" },
+                  { "name": "作業の内容", "set_by": [ "お客さん" ], "where": "予約の画面" },
+                  { "name": "担当", "set_by": [ "店主" ], "where": "勤務表" }
+                ],
+                "operations": {
+                  "create": { "status": "na", "reason": "予約の入り口は、いまのまま使う" },
+                  "read": { "status": "mvp", "roles": [ "お客さん", "店主" ] },
+                  "update": { "status": "mvp", "roles": [ "お客さん" ] },
+                  "suspend": { "status": "na", "reason": "止めておく予約は無い" },
+                  "cancel": { "status": "mvp", "roles": [ "お客さん" ] },
+                  "resume": { "status": "na", "reason": "止めないので、再開も無い" },
+                  "archive": { "status": "later", "reason": "台帳に残るので、見返しは後で足す" },
+                  "export": { "status": "na", "reason": "外へ渡す相手がいない" }
+                }
+              },
+              {
+                "name": "枠",
+                "attributes": [ { "name": "受ける時刻", "set_by": [ "店主" ], "where": "枠の設定画面" }, { "name": "整備士がいるか", "set_by": [ "システム" ], "where": "勤務表を直したとき" } ],
+                "operations": {
+                  "create": { "status": "mvp", "roles": [ "店主" ] },
+                  "read": { "status": "mvp", "roles": [ "お客さん", "店主" ] },
+                  "update": { "status": "mvp", "roles": [ "店主" ] },
+                  "suspend": { "status": "later", "reason": "臨時休業の扱いと一緒に作る" },
+                  "cancel": { "status": "na", "reason": "枠は、受けるか受けないかだけ" },
+                  "resume": { "status": "later", "reason": "臨時休業の扱いと一緒に作る" },
+                  "archive": { "status": "na", "reason": "過ぎた枠は自動で消える" },
+                  "export": { "status": "na", "reason": "外へ渡す相手がいない" }
+                }
+              },
+              {
+                "name": "相談",
+                "attributes": [ { "name": "相談の文", "set_by": [ "お客さん" ], "where": "店に相談する画面" }, { "name": "返事", "set_by": [ "店主" ], "where": "相談の一覧" }, { "name": "返事の期限" } ],
+                "operations": {
+                  "create": { "status": "mvp", "roles": [ "お客さん" ] },
+                  "read": { "status": "mvp", "roles": [ "店主" ] },
+                  "update": { "status": "mvp", "roles": [ "店主" ] },
+                  "suspend": { "status": "na", "reason": "保留は、返事をしないことと同じ" },
+                  "cancel": { "status": "na", "reason": "予約はそのままなので、取り消す物が無い" },
+                  "resume": { "status": "na", "reason": "保留が無い" },
+                  "archive": { "status": "na", "reason": "返事をしたら終わり" },
+                  "export": { "status": "na", "reason": "外へ渡す相手がいない" }
+                }
+              },
+              {
+                "name": "変更の決まり",
+                "attributes": [ { "name": "変えてよい期限", "set_by": [ "店主" ], "where": "決まりの画面" }, { "name": "元に戻せる時間" } ],
+                "operations": {
+                  "create": { "status": "na", "reason": "最初から1つある" },
+                  "read": { "status": "mvp", "roles": [ "お客さん", "店主" ] },
+                  "update": { "status": "mvp", "roles": [ "店主" ] },
+                  "suspend": { "status": "na", "reason": "いつも効いている" },
+                  "cancel": { "status": "na", "reason": "直せばよい" },
+                  "resume": { "status": "na", "reason": "止めない" },
+                  "archive": { "status": "na", "reason": "1つしかない" },
+                  "export": { "status": "na", "reason": "外へ渡す相手がいない" }
+                }
+              }
+            ]
+          },
+          "inputs": { "states": 1 },
+          "basis": [ "業務と状態 第1版", "予約台帳の項目" ],
+          "overturn": [ "店の人が使う呼び名と違う" ],
+          "open": [ "返事の期限と、元に戻せる時間を、だれが決めるか" ],
+          "check": "台帳の項目と1つずつ照らした"
+        }
+      ]
+    },
+    "ia": {
+      "versions": [
+        {
+          "v": 1,
+          "at": "2026-12-16",
+          "by": { "kind": "ai", "name": "AI（工程の下書き）" },
+          "state": "Hypothesis",
+          "content": {
+            "view": "ia",
+            "entry": "予約の知らせにある「日時を変える」",
+            "places": [
+              { "name": "予約の変更", "sub": [ "いまの予約", "選べる枠", "変えるボタン" ], "main": true },
+              { "name": "変えた後", "sub": [ "新しい日時", "元に戻す" ] },
+              { "name": "店に相談", "sub": [ "相談の文", "送る" ] }
+            ],
+            "judgments": [
+              { "name": "新しい日時を選ぶ", "seen": [ "いまの予約", "選べる枠", "作業の内容" ], "away": [] },
+              { "name": "変えてよいか確かめる", "seen": [ "変わる日時" ], "away": [ "変えてよい期限" ] },
+              { "name": "店が相談に答える", "seen": [], "away": [ "作業の内容", "空いている枠" ] }
+            ],
+            "missing": [ "店の人が相談を見る場所" ]
+          },
+          "inputs": { "objects": 1, "experience": 1 },
+          "basis": [ "扱う対象 第1版", "体験 第1版" ],
+          "overturn": [ "お客さんが、知らせではなく店のページから来る" ],
+          "open": [ "入口が合っているか" ],
+          "check": "画面の案に出る項目と照らした"
+        }
+      ]
+    },
+    "flow": {
+      "versions": [
+        {
+          "v": 1,
+          "at": "2026-12-16",
+          "by": { "kind": "ai", "name": "AI（工程の下書き）" },
+          "state": "Hypothesis",
+          "content": {
+            "view": "flow",
+            "flows": [
+              {
+                "id": "F-1",
+                "title": "日時を変える",
+                "steps": [ "予約の知らせ", "枠を選ぶ", "変える", "変わった" ],
+                "branch": "合う枠が無ければ、店に相談する",
+                "covers_stories": [ "S-2" ],
+                "covers_ops": [ "予約.read", "予約.update", "枠.read", "変更の決まり.read" ]
+              },
+              {
+                "id": "F-2",
+                "title": "店に相談する",
+                "steps": [ "合う枠が無い", "相談を書く", "店が返事をする" ],
+                "covers_stories": [ "S-4" ],
+                "covers_ops": [ "相談.create", "相談.read", "相談.update" ]
+              },
+              { "id": "F-3", "title": "元に戻す", "steps": [ "変わった", "10分のあいだ", "元に戻す" ], "covers_stories": [ "S-5" ], "covers_ops": [] },
+              {
+                "id": "F-4",
+                "title": "決まりを用意する",
+                "steps": [ "枠の設定", "期限を決める", "お客さんの画面に出る" ],
+                "covers_stories": [ "S-1" ],
+                "covers_ops": [ "枠.create", "枠.update", "変更の決まり.update" ]
+              }
+            ],
+            "edge_cases": {
+              "empty_state": { "handled_in": [ "F-2" ] },
+              "unauthorized": { "na_reason": "自分の予約の知らせからだけ開く" },
+              "interrupted": { "handled_in": [ "F-1" ] },
+              "cancel_undo": { "handled_in": [ "F-3" ] }
+            },
+            "reference_check": {}
+          },
+          "inputs": { "ia": 1, "authority": 1 },
+          "basis": [ "構造と入口 第1版", "任せ方 第1版" ],
+          "overturn": [ "抜けた話に流れを足すと決める" ],
+          "open": [ "同時に同じ枠を選んだとき", "実在のアプリと比べていない" ],
+          "check": "網羅の検査を通した。抜けは残してある"
+        }
+      ]
+    },
+    "content": {
+      "versions": [
+        {
+          "v": 1,
+          "at": "2026-12-16",
+          "by": { "kind": "ai", "name": "AI（材料集め）" },
+          "state": "Unknown",
+          "content": {
+            "view": "content",
+            "rows": [
+              {
+                "kind": "予約の変更",
+                "basis": "電話の記録2週間分（1週間あたり）",
+                "real": 23,
+                "shown": 1,
+                "less_reason": "1件ずつ変える画面なので、1件で確かめられる",
+                "with_media": 0,
+                "media_reason": "文字だけの仕事"
+              },
+              { "kind": "選べる枠", "basis": "12月の予約台帳（1週間）", "real": 14, "shown": 14, "with_media": 0, "media_reason": "日付と時刻だけ" },
+              { "kind": "合わない人の相談", "basis": "記録なし", "real": null, "shown": 0, "less_reason": "相談を並べる画面を、まだ作っていない", "with_media": 0, "media_reason": "文字だけの仕事" }
+            ]
+          },
+          "inputs": { "evidence": 1 },
+          "basis": [ "電話の記録", "12月の予約台帳" ],
+          "overturn": [ "年末で、いつもより枠が少ない" ],
+          "open": [ "相談になる件数（週）" ],
+          "check": "相談の量が分からないので、足りているか言えない"
+        }
+      ]
+    },
+    "decisions": {
+      "versions": [
+        {
+          "v": 1,
+          "at": "2026-12-18",
+          "by": { "kind": "human", "name": "店主" },
+          "state": "Verified",
+          "content": {
+            "view": "decisions",
+            "choices": {
+              "pick": { "who": "mix", "src": "staff", "pick": "week", "diff": "btn", "undo": "after" },
+              "no": {},
+              "memo": {},
+              "ask": {},
+              "fact": {},
+              "scope": { "reply": true }
+            },
+            "ledger": {
+              "sources": [
+                { "kind": "answers", "ref": "店主の答え（12月18日）", "ids": [ "D-1", "D-2", "D-3", "D-4", "D-5" ] },
+                { "kind": "requirements", "ref": "依頼 第1版", "ids": [ "R-1", "R-2" ] },
+                { "kind": "field", "ref": "電話の記録2週間分", "ids": [ "N-1" ] },
+                { "kind": "previous", "ref": "いまの画面 第1版", "ids": [] }
+              ],
+              "decisions": [
+                { "id": "D-1", "text": "いつもの変更は仕組みが通し、合わない人だけ店が受ける", "source": "問い1", "status": "kept", "where": "日時を選ぶ画面と「店に相談」" },
+                { "id": "D-2", "text": "整備できる人がいる枠だけを出す", "source": "問い2", "status": "kept", "where": "週の表" },
+                { "id": "D-3", "text": "週の表から選ぶ", "source": "問い3", "status": "kept", "where": "日時を選ぶ画面" },
+                { "id": "D-4", "text": "変わる日時をボタンに書く", "source": "問い4", "status": "kept", "where": "変えるボタン" },
+                { "id": "D-5", "text": "あとから元に戻せる", "source": "問い5", "status": "kept", "where": "変えた後の画面（10分）" },
+                { "id": "R-1", "text": "電話での変更も、これまでどおり受ける", "source": "依頼", "status": "kept", "where": "変えた後の画面の案内" },
+                {
+                  "id": "R-2",
+                  "text": "臨時休業で、予約をまとめて動かす",
+                  "source": "依頼の「分からないこと」",
+                  "status": "later",
+                  "reason": "年に数回なので、今回は電話で受ける",
+                  "tried": "台帳の休業日を数え、まとめて動かす操作が無いことを確かめた"
+                },
+                { "id": "N-1", "text": "変更の理由を聞いて残す", "source": "電話の記録", "status": "dropped", "reason": "自分で変える画面では聞かないことにした" }
+              ],
+              "name": { "label": "予約の変更", "scope": [ "日時を変える", "元に戻す", "店に相談する" ], "covers": [ "日時を変える", "元に戻す", "店に相談する" ] }
+            }
+          },
+          "inputs": { "evidence": 1 },
+          "basis": [ "触れる案 5つの問い", "店主の答え" ],
+          "overturn": [ "整備できる人がいない枠の話が、実際には起きていない" ],
+          "open": [ "店が返事をする画面の中身" ],
+          "check": "本人が選んだ"
+        }
+      ]
+    },
+    "tokens": {
+      "versions": [
+        {
+          "v": 1,
+          "at": "2026-12-14",
+          "by": { "kind": "ai", "name": "AI（材料集め）" },
+          "state": "Valid",
+          "content": {
+            "view": "tokens",
+            "colors": [
+              { "name": "本文", "value": "#151a33" },
+              { "name": "補足", "value": "#626985" },
+              { "name": "線", "value": "#dfe2ee" },
+              { "name": "主ボタン", "value": "#2446c8" },
+              { "name": "選べる枠", "value": "#e9edfc" },
+              { "name": "押せないボタン", "value": "#e4e6ee" }
+            ],
+            "type": [
+              { "name": "予約の時刻", "size": 21, "weight": 600 },
+              { "name": "画面の題", "size": 16, "weight": 600 },
+              { "name": "本文", "size": 15, "weight": 400 },
+              { "name": "補足", "size": 14, "weight": 400 }
+            ],
+            "rules": [ "押す所の高さは44px以上", "主ボタンは画面に1つ", "角丸は14px、入力欄は10px" ],
+            "missing": [ "いまの予約と新しい予約の見分け方", "あとから戻せることの見せ方" ]
+          },
+          "inputs": { "surface": 1 },
+          "basis": [ "いまの画面から読み取った値" ],
+          "overturn": [ "店の色が変わる" ],
+          "open": [],
+          "check": "画面の値と照らした"
+        }
+      ]
+    },
+    "mock": {
+      "versions": [
+        {
+          "v": 1,
+          "at": "2026-12-16",
+          "by": { "kind": "ai", "name": "AI（画面案）" },
+          "state": "Hypothesis",
+          "content": { "view": "live", "show": "result" },
+          "inputs": { "evidence": 1, "tokens": 1 },
+          "basis": [ "触れる案の組み合わせ" ],
+          "overturn": [ "決めたことが変わる" ],
+          "open": [ "店が返事をする画面" ],
+          "check": "見た目だけ"
+        },
+        {
+          "v": 2,
+          "at": "2026-12-18",
+          "by": { "kind": "ai", "name": "AI（実装）" },
+          "state": "Hypothesis",
+          "content": {
+            "view": "gallery",
+            "images": [
+              { "asset": "new-pick.png", "caption": "週の表から選ぶ" },
+              { "asset": "new-ready.png", "caption": "変わる日時がボタンに出る" },
+              { "asset": "new-done.png", "caption": "変えた後。10分は戻せる" },
+              { "asset": "new-talk.png", "caption": "合う枠が無いとき" }
+            ],
+            "fixed_values": {
+              "ref": "画面 第2版と screen.js",
+              "values": [
+                { "value": "元に戻せる時間 10分", "found_in": "変えた後の画面", "attribute": "変更の決まり.元に戻せる時間" },
+                { "value": "受ける時刻 6つ（10時〜17時）", "found_in": "週の表の行", "attribute": "枠.受ける時刻" },
+                { "value": "作業にかかる時間 2時間", "found_in": "選べる枠の計算", "fixed_reason": "ブレーキの調整だけを扱う見本なので、1つに決めた" }
+              ]
+            }
+          },
+          "inputs": { "flow": 1, "tokens": 1, "decisions": 1, "content": 1 },
+          "basis": [ "決めたこと 5つ", "流れ 第1版" ],
+          "overturn": [ "使う人が、週の表の空きを読み取れない" ],
+          "open": [ "店が返事をする画面は、まだ無い" ],
+          "check": "画面幅390pxで動かした。お客さんは使っていない"
+        }
+      ]
+    },
+    "issues": {
+      "versions": [
+        {
+          "v": 1,
+          "at": "2026-12-14",
+          "by": { "kind": "ai", "name": "AI（材料集め）" },
+          "state": "Valid",
+          "content": {
+            "view": "issues",
+            "screens": [
+              {
+                "asset": "now-pick.png",
+                "name": "日時を選ぶ",
+                "pins": [
+                  { "x": 0.5, "y": 0.31, "kind": "操作", "text": "日付を選ぶまで時刻が押せず、空きを見比べられない。" },
+                  { "x": 0.5, "y": 0.92, "kind": "認知", "text": "ボタンに「変更する」とだけあり、何から何へ変わるか分からない。" }
+                ]
+              },
+              { "asset": "now-done.png", "name": "変えた後", "pins": [ { "x": 0.5, "y": 0.5, "kind": "業務", "text": "間違えたら電話するしかなく、店の手がまた止まる。" } ] }
+            ],
+            "unchecked": [ "文字を大きくしたとき", "読み上げ" ]
+          },
+          "inputs": { "surface": 1 },
+          "basis": [ "いまの画面 第1版" ],
+          "overturn": [ "画面が新しい版に替わる" ],
+          "open": [ "新しい画面の点検は、まだしていない" ],
+          "check": "画面を動かして見た"
+        }
       ]
     }
-  ],
-  "base": { "title": "いまの画面", "line": "選ぶ欄が2つ続き、変わる内容も戻し方も出ない。", "frame": "phone" },
-  "result": {
-    "title": "決まった形",
-    "screens": [
-      { "id": "choose", "line": "日時を選ぶとき", "frame": "phone" },
-      { "id": "done", "line": "変更したあと", "frame": "phone" }
-    ]
-  },
-  "rules": [
-    { "when": { "pick": { "who": ["ok", "mix"] }, "scope": { "reply": false } }, "text": "「{who}」には店が返事をする画面が要るが、今回の範囲に入っていない。" },
-    { "when": { "pick": { "who": "auto", "src": "open" } }, "text": "店が見ないまま、整備できる人がいない枠へ変更できてしまう。" },
-    { "when": { "pick": { "who": "ok", "undo": "ask" }, "scope": { "undo": true } }, "text": "店が認めるまで確定しないので、変える前の聞き直しは二重の確認になる。" },
-    { "when": { "scope": { "move": false } }, "text": "日時を変えること自体が範囲から外れている。下流の画面は不要になる。" }
-  ]
+  }
 }

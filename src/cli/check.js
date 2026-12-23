@@ -1,18 +1,21 @@
 // 案件の検査。case.json の形、参照切れ、必須文の欠け、画面コードの約束。案件のコードは実行しない。
-import { readFile } from "node:fs/promises";
+import { readFile, readdir } from "node:fs/promises";
 import { join } from "node:path";
 import { Script } from "node:vm";
 import { CASE_SCHEMA } from "../engine/model.js";
+import { WORKBENCH_SCHEMA, checkArtifacts, fillArtifacts, review } from "../board/work.js";
+import { hasView } from "../board/views.js";
+import { loadStack } from "../board/stack.js";
 
 const ID = /^[a-z][a-z0-9-]{0,39}$/;
 const RESERVED = ["all", "up", "down", "fact", "scope", "base", "res", "constructor"];
 const isObject = v => v !== null && typeof v === "object" && !Array.isArray(v);
 
-/** case.json の中身だけを検査する。 */
-export function checkData(data) {
+/** 画面案の形（uxw.case/1）だけを検査する。file は、文に出すファイル名。 */
+export function checkData(data, file = "case.json") {
   const errors = [], warnings = [];
-  const fail = (path, message) => errors.push(`case.json ${path}: ${message}`);
-  const warn = (path, message) => warnings.push(`case.json ${path}: ${message}`);
+  const fail = (path, message) => errors.push(`${file} ${path}: ${message}`);
+  const warn = (path, message) => warnings.push(`${file} ${path}: ${message}`);
 
   function shape(value, path, required, optional = []) {
     if (!isObject(value)) { fail(path, "オブジェクトが要ります"); return false; }
@@ -205,22 +208,86 @@ export function checkStyle(css) {
   return { errors, warnings };
 }
 
-/** 案件のフォルダを検査する。 */
+const MIME = { ".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".webp": "image/webp", ".gif": "image/gif", ".svg": "image/svg+xml" };
+const extension = name => /\.[a-z]+$/i.exec(name)?.[0].toLowerCase() ?? "";
+
+/** いまの形（uxw.case/2）の case.json を検査する。S は UX Stack、assets は置いてあるファイル名、board は board.json。 */
+export function checkWorkbench(S, data, { assets = [], board = null } = {}) {
+  const errors = [], warnings = [], fail = (path, message) => errors.push(`case.json ${path}: ${message}`), warn = (path, message) => warnings.push(`case.json ${path}: ${message}`);
+  if (!isObject(data)) return { errors: ["case.json: オブジェクトが要ります"], warnings };
+  for (const key of ["schema", "id", "version", "title", "routes", "artifacts"]) if (!Object.hasOwn(data, key)) fail("", `${key} がありません`);
+  for (const key of Object.keys(data)) if (!["schema", "id", "version", "title", "routes", "extra", "extraReason", "artifacts", "memo"].includes(key)) fail("", `知らない項目 ${key} があります`);
+  if (typeof data.id !== "string" || !ID.test(data.id)) fail("id", "英小文字で始まる、英小文字・数字・ハイフンの40文字までにしてください");
+  for (const [key, max] of [["version", 40], ["title", 40]]) if (typeof data[key] !== "string" || !data[key].trim() || data[key].length > max) fail(key, `${max}文字までの文字列にしてください`);
+  const books = Object.keys(S.stack.playbooks);
+  if (!Array.isArray(data.routes) || !data.routes.length || !data.routes.every(r => books.includes(r))) fail("routes", `経路を1つ以上選んでください（${books.join(" / ")}）`);
+  if (data.extra !== undefined && !(isObject(data.extra) && Object.entries(data.extra).every(([k, v]) => S.made(k) && Array.isArray(v) && v.every(x => S.keys.includes(x))))) fail("extra", "成果の名前と、先に要る成果の一覧にしてください");
+  if (Object.keys(data.extra ?? {}).length && !(typeof data.extraReason === "string" && data.extraReason.trim())) fail("extraReason", "順番を足した理由が要ります");
+  if (data.memo !== undefined && !(isObject(data.memo) && Object.values(data.memo).every(v => typeof v === "string"))) fail("memo", "文字列だけのオブジェクトにしてください");
+  errors.push(...checkArtifacts(S, data.artifacts).map(e => "case.json " + e));
+  if (errors.length) return { errors, warnings };
+
+  const used = new Set();
+  for (const [key, { versions }] of Object.entries(data.artifacts)) versions.forEach((v, i) => {
+    const at = `artifacts.${key}.versions[${i}]`, { content } = v, last = i === versions.length - 1;
+    if (!hasView(content.view)) fail(`${at}.content.view`, `${content.view.slice(0, 40)} という見せ方はありません`);
+    if (["live"].includes(content.view) && !board) fail(`${at}.content`, "触れる画面には board.json と screen.js が要ります");
+    if (content.choices !== undefined && !board) fail(`${at}.content.choices`, "案の判断には board.json が要ります");
+    for (const [a, n] of Object.entries(v.inputs ?? {})) if (n && !data.artifacts[a]?.versions.some(x => x.v === n)) fail(`${at}.inputs.${a}`, `第${n}版はありません`);
+    if (last && !v.basis?.length) warn(`${at}.basis`, "何をもとにしたかがありません");
+    if (last && v.by.kind === "ai" && !v.overturn?.length) warn(`${at}.overturn`, "結論を覆す条件がありません");
+    (function walk(value, path) {
+      if (typeof value === "string") { if (/\b(TODO|TBD|FIXME)\b/.test(value)) fail(path, "書きかけの印が残っています"); return; }
+      if (value === null || typeof value !== "object") return;
+      for (const [k, x] of Object.entries(value)) {
+        if ((k === "asset" || k === "image" || k === "file") && typeof x === "string") { used.add(x); if (!assets.includes(x)) fail(`${path}.${k}`, `assets/${x} がありません`); }
+        walk(x, `${path}.${k}`);
+      }
+    })(content, `${at}.content`);
+  });
+  if (board && !data.artifacts.decisions?.versions.every(v => v.content.view === "decisions")) fail("artifacts.decisions", "board.json があるときは、見せ方を decisions にした「決めたこと」が要ります。まだ何も決めていなければ、choices を空にします");
+  for (const name of assets) if (!used.has(name)) warn("", `assets/${name} は、どの成果物も使っていません`);
+  return { errors, warnings };
+}
+
+/** 案件のフォルダを検査する。形は case.json の schema で見分ける。 */
 export async function checkCase(dir) {
   const errors = [], warnings = [], files = {};
-  for (const name of ["case.json", "screen.js", "screen.css"]) {
-    try { files[name] = await readFile(join(dir, name), "utf8"); } catch { errors.push(`${name} がありません`); }
-  }
-  const take = r => { errors.push(...r.errors); warnings.push(...r.warnings); };
-  let data = null;
-  if (files["case.json"] !== undefined) {
-    try { data = JSON.parse(files["case.json"]); } catch (e) { errors.push(`case.json: JSONとして読めません（${e.message}）`); }
+  const take = r => { errors.push(...r.errors); warnings.push(...r.warnings); }, readIn = async name => { try { files[name] = await readFile(join(dir, name), "utf8"); } catch { /* 無いことは、要るかどうかを決めてから知らせる */ } };
+  const parse = name => { try { return JSON.parse(files[name]); } catch (e) { errors.push(`${name}: JSONとして読めません（${e.message}）`); return null; } };
+  await Promise.all(["case.json", "board.json", "screen.js", "screen.css"].map(readIn));
+  const need = names => names.forEach(name => { if (files[name] === undefined) errors.push(`${name} がありません`); });
+  need(["case.json"]);
+  let data = files["case.json"] === undefined ? null : parse("case.json");
+  const screens = board => {
+    need(["screen.js", "screen.css"]);
+    if (files["screen.js"] !== undefined) {
+      take(checkScreen(files["screen.js"]));
+      if (Array.isArray(board?.questions) && board.questions.some(q => q?.card) && !/\bcard\s*[(:]/.test(files["screen.js"])) errors.push("screen.js: card の問いがあるのに card() がありません");
+    }
+    if (files["screen.css"] !== undefined) take(checkStyle(files["screen.css"]));
+  };
+  if (data?.schema !== WORKBENCH_SCHEMA) {
     if (data !== null) take(checkData(data));
+    screens(data);
+    return { errors, warnings, case: errors.length ? null : data, files };
   }
-  if (files["screen.js"] !== undefined) {
-    take(checkScreen(files["screen.js"]));
-    if (Array.isArray(data?.questions) && data.questions.some(q => q?.card) && !/\bcard\s*[(:]/.test(files["screen.js"])) errors.push("screen.js: card の問いがあるのに card() がありません");
+
+  const S = loadStack(), names = await readdir(join(dir, "assets")).then(l => l.filter(n => !n.startsWith(".")).sort(), () => []);
+  let board = null;
+  if (files["board.json"] !== undefined) { board = parse("board.json"); if (board) { take(checkData(board, "board.json")); screens(board); } }
+  take(checkWorkbench(S, data, { assets: names, board }));
+  files.assets = {};
+  for (const name of names) {
+    const type = MIME[extension(name)], body = await readFile(join(dir, "assets", name));
+    if (type) files.assets[name] = `data:${type};base64,${body.toString("base64")}`;
+    else if (![".html", ".htm"].includes(extension(name))) errors.push(`assets/${name}: 画像（png、jpg、webp、gif、svg）か html にしてください`);
+    if (body.length > 1024 * 1024) warnings.push(`assets/${name}: 1MBを超えています。1つのHTMLに入るので、小さくしてください`);
   }
-  if (files["screen.css"] !== undefined) take(checkStyle(files["screen.css"]));
-  return { errors, warnings, case: errors.length ? null : data, files };
+  if (errors.length) return { errors, warnings, case: null, files };
+  fillArtifacts(data.artifacts);
+  for (const { versions } of Object.values(data.artifacts)) for (const { content } of versions) if (content.view === "html" && content.file) content.html = await readFile(join(dir, "assets", content.file), "utf8");
+  data = { extra: {}, extraReason: "", memo: {}, ...data, ...(board ? { board } : {}) };
+  const { checks, next } = review(S, data);
+  return { errors, warnings, case: data, files, next, gaps: checks.all };
 }

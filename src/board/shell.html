@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta http-equiv="Content-Security-Policy" content="{{csp}}">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="generator" content="ux-workbench {{version}}">
+<title>{{title}} — UX Workbench</title>
+<style>
+{{css}}
+</style>
+</head>
+<body>
+<header id="bar"><button id="b-case" aria-haspopup="true"></button><button id="b-route" aria-haspopup="true"></button><span class="sv" role="status"></span><span class="sp"></span><div id="zoom"><button data-z="-1" aria-label="縮小">−</button><output></output><button data-z="1" aria-label="拡大">＋</button><button data-z="0">全体</button></div><button id="b-add">成果物を入れる</button><button id="b-hand">AIに渡す</button></header>
+<section id="now" aria-label="いまの進み"></section>
+<main id="view" aria-label="成果物の盤面"><div id="world"><svg id="wires" width="1" height="1" aria-hidden="true"></svg><div id="cards"></div></div></main>
+<main id="line" aria-label="番の順の一覧"></main>
+<section id="stage" role="dialog" aria-modal="true" aria-labelledby="st-name" hidden></section>
+<div id="pop" hidden></div>
+<dialog id="dlg"></dialog>
+<div id="uxw-status" role="alert" hidden><span></span><div></div></div>
+<div id="toast" role="status" hidden></div>
+<script type="application/json" id="uxw-stack">{{stack}}</script>
+<script type="application/json" id="uxw-assets">{{assets}}</script>
+<script type="application/json" id="uxw-case">{{case}}</script>
+<script>
+{{engine}}
+</script>
+<script>
+{{screen}}
+</script>
+</body>
+</html>

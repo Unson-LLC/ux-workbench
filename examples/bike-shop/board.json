@@ -1,0 +1,101 @@
+{
+  "schema": "uxw.case/1",
+  "id": "bike-shop",
+  "version": "1",
+  "title": "予約の変更",
+  "labels": { "confirmed": "記録で確認" },
+  "frames": { "phone": { "width": 360, "height": 640, "radius": 34 } },
+  "facts": [
+    { "id": "calls", "short": "変更の電話が多い", "text": "変更の電話が週23件。作業中の手が、そのたびに止まる。", "source": "電話の記録2週間分", "status": "confirmed" },
+    { "id": "pass", "short": "8割はそのまま通る", "text": "変更の8割は、空いていればそのまま受けている。", "source": "予約台帳3か月分", "status": "confirmed" },
+    { "id": "shy", "short": "電話をためらう", "text": "電話しにくくて、連絡なしで来ない人がいる。", "source": "店主の話。件数は未確認", "status": "hypothesis" },
+    { "id": "staff", "short": "作業できない枠がある", "text": "整備できる人がいない枠へ動かし、作業できずに帰したことがある。", "source": "店員1人の話。回数は未確認", "status": "hypothesis" }
+  ],
+  "scope": [
+    { "id": "move", "who": "お客さん", "short": "日時を変える", "text": "都合が悪くなったら、自分で日時を変える", "in": true },
+    { "id": "undo", "who": "お客さん", "short": "間違いを戻す", "text": "押し間違えたら、元の予約に戻す", "in": true },
+    { "id": "reply", "who": "お店", "short": "店が返事をする", "text": "申し込みや相談に、手の空いたときに返事をする", "in": false },
+    { "id": "close", "who": "お店", "short": "臨時休業で動かす", "text": "臨時休業のとき、予約をまとめて動かす", "in": false }
+  ],
+  "questions": [
+    {
+      "id": "who", "stage": "up", "nav": "任せ方", "title": "変更の仕事を誰に任せるか",
+      "flow": {
+        "lanes": [{ "label": "お客さん", "style": "outline" }, { "label": "仕組み", "style": "muted" }, { "label": "お店", "style": "solid" }],
+        "goneLabel": "店からなくなる仕事"
+      },
+      "current": {
+        "line": "電話1件ごとに、店の手が3回止まる。",
+        "note": "黒い箱が、店の手が止まるところ",
+        "steps": [{ "lane": 0, "text": "電話する" }, { "lane": 2, "text": "手を止めて出る" }, { "lane": 2, "text": "空きを探す" }, { "lane": 0, "text": "口頭で選ぶ" }, { "lane": 2, "text": "台帳を書き直す" }]
+      },
+      "options": [
+        {
+          "id": "auto", "name": "すべて自動", "line": "店の手間はなくなる。店の都合に合わない変更も通る。", "needs": ["pass"],
+          "steps": [{ "lane": 0, "text": "日時を選ぶ" }, { "lane": 1, "text": "空きを確かめ\nて変更" }, { "lane": 1, "text": "店へ知らせる" }],
+          "gone": ["電話に出る", "探す", "書き直す"]
+        },
+        {
+          "id": "ok", "name": "店が認める", "line": "店は安心できる。お客さんは返事を待つことになる。",
+          "steps": [{ "lane": 0, "text": "日時を選ぶ" }, { "lane": 1, "text": "仮に押さえる" }, { "lane": 2, "text": "見て認める" }, { "lane": 1, "text": "変更を知らせる" }],
+          "gone": ["電話に出る", "探す", "書き直す"]
+        },
+        {
+          "id": "mix", "name": "例外だけ店", "line": "8割を止めずに通し、合う枠がない人だけを店が受ける。", "needs": ["pass"], "recommended": true,
+          "steps": [{ "lane": 0, "text": "日時を選ぶ" }, { "lane": 1, "text": "いつもの変更\nか見分ける" }, { "lane": 1, "text": "そのまま変更" }, { "lane": 2, "text": "合わないとき\nだけ相談", "rare": true }],
+          "gone": ["電話に出る", "探す", "書き直す"]
+        }
+      ]
+    },
+    {
+      "id": "src", "stage": "up", "nav": "枠の決め方", "title": "選べる枠を何で決めるか",
+      "card": { "height": 330 },
+      "options": [
+        { "id": "open", "name": "空きだけ", "line": "台帳だけで動く。整備できる人がいない枠も出てしまう。" },
+        { "id": "staff", "name": "空きと勤務", "line": "整備できる人がいる枠だけを出す。勤務表の更新が要る。", "needs": ["staff"], "recommended": true },
+        { "id": "time", "name": "勤務と時間", "line": "閉店までに終わる枠だけになる。作業時間の登録も要る。", "needs": ["staff"] }
+      ]
+    },
+    {
+      "id": "pick", "stage": "down", "nav": "選び方", "title": "新しい日時をどう選ぶか", "frame": "phone",
+      "options": [
+        { "id": "near", "name": "近い空きを3つ出す", "line": "考えずに選べる。ただし先の日時ほど遠くなる。" },
+        { "id": "week", "name": "週の表から選ぶ", "line": "空きを一度に見比べられる。そのぶん時刻の字は小さい。", "recommended": true },
+        { "id": "day", "name": "日を選んでから時刻", "line": "見慣れた順番で迷わない。日をまたぐ比較は苦手。" },
+        { "id": "dial", "name": "つまみで前後にずらす", "line": "少しずらすだけなら最速。希望日が決まっていると回り道。" }
+      ]
+    },
+    {
+      "id": "diff", "stage": "down", "nav": "伝え方", "title": "何が変わるかをどう伝えるか", "frame": "phone",
+      "options": [
+        { "id": "pair", "name": "前と後を並べる", "line": "見間違いに気づきやすい。場所は取る。" },
+        { "id": "say", "name": "一文で言い切る", "line": "どれだけずれるかまで伝わる。読む必要がある。" },
+        { "id": "btn", "name": "ボタンに書く", "line": "部品を増やさず、押す瞬間に必ず目に入る。", "recommended": true },
+        { "id": "strip", "name": "日の並びに重ねる", "line": "予定の動きが目で分かる。時刻の差は読み取りにくい。" }
+      ]
+    },
+    {
+      "id": "undo", "stage": "down", "nav": "戻し方", "title": "間違えたとき、どう戻すか", "frame": "phone",
+      "skip": { "when": { "scope": { "undo": false } }, "text": "今回は作らない" },
+      "options": [
+        { "id": "after", "name": "あとから元に戻せる", "line": "急ぐ人を止めない。店は10分間、元の枠を空けておく。", "recommended": true },
+        { "id": "ask", "name": "変える前に聞き直す", "line": "店の運用は変えずに済む。全員の操作が1回増える。" },
+        { "id": "again", "name": "すぐ選び直せる", "line": "別の日時へ移りやすい。元の枠が残る保証はない。" }
+      ]
+    }
+  ],
+  "base": { "title": "いまの画面", "line": "選ぶ欄が2つ続き、変わる内容も戻し方も出ない。", "frame": "phone" },
+  "result": {
+    "title": "決まった形",
+    "screens": [
+      { "id": "choose", "line": "日時を選ぶとき", "frame": "phone" },
+      { "id": "done", "line": "変更したあと", "frame": "phone" }
+    ]
+  },
+  "rules": [
+    { "when": { "pick": { "who": ["ok", "mix"] }, "scope": { "reply": false } }, "text": "「{who}」には店が返事をする画面が要るが、今回の範囲に入っていない。" },
+    { "when": { "pick": { "who": "auto", "src": "open" } }, "text": "店が見ないまま、整備できる人がいない枠へ変更できてしまう。" },
+    { "when": { "pick": { "who": "ok", "undo": "ask" }, "scope": { "undo": true } }, "text": "店が認めるまで確定しないので、変える前の聞き直しは二重の確認になる。" },
+    { "when": { "scope": { "move": false } }, "text": "日時を変えること自体が範囲から外れている。下流の画面は不要になる。" }
+  ]
+}

@@ -1,0 +1,41 @@
+{
+  "schema": "uxw.case/1",
+  "id": "my-case",
+  "version": "1",
+  "title": "例：忘れ物の届け出",
+  "frames": { "phone": { "width": 360, "height": 640, "radius": 34 } },
+  "facts": [
+    { "id": "ask", "short": "何度も聞き直す", "text": "例：届け出の電話で、色や場所を何度も聞き直している。", "source": "例：受付の記録1週間分", "status": "confirmed" },
+    { "id": "photo", "short": "写真なら早い", "text": "例：写真があれば、聞き直しは減る。", "source": "例：受付1人の話。件数は未確認", "status": "hypothesis" }
+  ],
+  "scope": [
+    { "id": "report", "who": "落とした人", "short": "届け出る", "text": "例：落とした物を、自分で届け出る", "in": true },
+    { "id": "notify", "who": "受付", "short": "見つかったと知らせる", "text": "例：見つかったとき、届け出た人に知らせる", "in": false }
+  ],
+  "questions": [
+    {
+      "id": "sort", "stage": "up", "nav": "探し方", "title": "届け出と拾得物を誰が照らし合わせるか",
+      "flow": {
+        "lanes": [{ "label": "落とした人", "style": "outline" }, { "label": "仕組み", "style": "muted" }, { "label": "受付", "style": "solid" }],
+        "goneLabel": "受付からなくなる仕事"
+      },
+      "current": { "line": "例：電話のたびに、受付が棚を探す。", "note": "黒い箱が、受付の手がかかるところ", "steps": [{ "lane": 0, "text": "電話する" }, { "lane": 2, "text": "聞き取る" }, { "lane": 2, "text": "棚を探す" }] },
+      "options": [
+        { "id": "desk", "name": "受付が探す", "line": "例：確実に見分けられる。届け出の数だけ手がかかる。", "steps": [{ "lane": 0, "text": "届け出る" }, { "lane": 2, "text": "棚を探す" }], "gone": ["聞き取る"] },
+        { "id": "suggest", "name": "候補を出す", "line": "例：探す範囲が狭まる。写真のない届け出では外れやすい。", "needs": ["photo"], "recommended": true, "steps": [{ "lane": 0, "text": "届け出る" }, { "lane": 1, "text": "似た物を\n並べる" }, { "lane": 2, "text": "見て決める" }], "gone": ["聞き取る", "棚を探す"] }
+      ]
+    },
+    {
+      "id": "input", "stage": "down", "nav": "書き方", "title": "落とした物をどう伝えてもらうか", "frame": "phone",
+      "options": [
+        { "id": "words", "name": "言葉で書く", "line": "例：何でも書ける。必要なことが抜けやすい。" },
+        { "id": "choose", "name": "種類と色を選ぶ", "line": "例：抜けがなくなる。珍しい物は選びにくい。", "recommended": true }
+      ]
+    }
+  ],
+  "base": { "title": "いまの画面", "line": "例：電話番号だけが書いてある。", "frame": "phone" },
+  "result": { "title": "決まった形", "screens": [{ "id": "form", "line": "届け出るとき", "frame": "phone" }] },
+  "rules": [
+    { "when": { "pick": { "sort": "suggest", "input": "words" } }, "text": "「{sort}」には種類と色が要るが、「{input}」では抜けることがある。" }
+  ]
+}

@@ -1,15 +1,12 @@
 import { createSocket } from "node:dgram";
-import { cp, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { readFile, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
-import { fileURLToPath } from "node:url";
 import { buildCase } from "../../src/index.js";
+import { legacyCase } from "../legacy.js";
 import { test, expect, place } from "./fixtures.js";
 
-const bike = fileURLToPath(new URL("../../examples/bike-shop/", import.meta.url));
 async function variant(edit, code = "") {
-  const dir = await mkdtemp(join(tmpdir(), "uxw-"));
-  await cp(bike, dir, { recursive: true });
+  const dir = await legacyCase("examples/bike-shop");
   const data = JSON.parse(await readFile(join(dir, "case.json"), "utf8"));
   edit(data);
   await writeFile(join(dir, "case.json"), JSON.stringify(data));
@@ -81,8 +78,7 @@ test("画面コードが例外を出しても、道具は動き続ける", async
   watch.problems.length = 0;
 });
 async function brokenCase() {
-  const dir = await mkdtemp(join(tmpdir(), "uxw-"));
-  await cp(bike, dir, { recursive: true });
+  const dir = await legacyCase("examples/bike-shop");
   await writeFile(join(dir, "screen.js"), "UXWorkbench.defineScreen({ state: () => ({}), render() { throw new Error('x'); }, card: () => '' });");
   const { html } = await buildCase(dir);
   await rm(dir, { recursive: true });

@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { indexCase, emptyDecisions, validateDecisions, restoreDecisions, holds, connections, needsLine, decisionsToText, decisionsToJson } from "../../src/engine/model.js";
 
-const bike = JSON.parse(readFileSync(new URL("../../examples/bike-shop/case.json", import.meta.url)));
+const bike = JSON.parse(readFileSync(new URL("../../examples/bike-shop/board.json", import.meta.url)));
 const index = indexCase(bike);
 const decide = parts => ({ ...emptyDecisions(bike), ...parts });
 

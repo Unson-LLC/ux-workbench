@@ -9,10 +9,11 @@ import { fileURLToPath } from "node:url";
 import { checkCase, buildCase } from "../../src/index.js";
 import { checkData, checkScreen, checkStyle } from "../../src/cli/check.js";
 import { serveCase } from "../../src/cli/serve.js";
+import { legacyCase } from "../legacy.js";
 
 const root = fileURLToPath(new URL("../../", import.meta.url));
 const bikeDir = join(root, "examples/bike-shop");
-const bike = async () => JSON.parse(await readFile(join(bikeDir, "case.json"), "utf8"));
+const bike = async () => JSON.parse(await readFile(join(bikeDir, "board.json"), "utf8"));
 const cli = (...args) => spawnSync(process.execPath, [join(root, "bin/ux-workbench.js"), ...args], { encoding: "utf8" });
 async function temp(t) { const dir = await mkdtemp(join(tmpdir(), "uxw-")); t.after(() => rm(dir, { recursive: true })); return dir; }
 
@@ -62,7 +63,7 @@ test("画面コードと見た目の約束を見る", () => {
 
 test("組み立てたHTMLは、外部を読まず、案件の文字で壊れない", async t => {
   const dir = await temp(t);
-  await cp(bikeDir, dir, { recursive: true });
+  await cp(await legacyCase("examples/bike-shop"), dir, { recursive: true });
   const d = await bike();
   d.title = "</title><script>alert(1)</script>$&";
   await writeFile(join(dir, "case.json"), JSON.stringify(d));

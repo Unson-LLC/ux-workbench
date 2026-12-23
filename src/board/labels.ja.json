@@ -1,0 +1,58 @@
+{
+ "outputs": {
+  "evidence": "事実",
+  "context": "関わる人",
+  "states": "業務と状態",
+  "rules": "判断の規則",
+  "cause": "原因",
+  "target": "目的",
+  "work": "減らす仕事",
+  "authority": "任せ方",
+  "experience": "体験",
+  "objects": "扱う対象",
+  "ia": "構造と入口",
+  "flow": "流れ",
+  "patterns": "参照",
+  "tokens": "見た目の決まり",
+  "prototype": "試作",
+  "mock": "画面",
+  "issues": "点検",
+  "finding": "実地の試験",
+  "impact": "効果",
+  "brief": "依頼",
+  "decisions": "決めたこと",
+  "content": "載せる中身",
+  "surface": "いまの画面",
+  "question": "問い",
+  "criterion": "比べる軸",
+  "task": "試す課題",
+  "baseline": "導入前の値",
+  "outcome": "導入後の値",
+  "scope": "変える範囲"
+ },
+ "states": {
+  "Verified": "実証ずみ",
+  "Valid": "使える・実証前",
+  "Hypothesis": "仮説",
+  "Stale": "古くなった",
+  "Unknown": "まだ無い"
+ },
+ "stateHelp": {
+  "Verified": "実物や現場で確かめた",
+  "Valid": "記録や中身を照らした。実際に使って確かめてはいない",
+  "Hypothesis": "下書き。まだ人が確かめていない",
+  "Stale": "もとにした物が変わったか、違うと判断された",
+  "Unknown": "無いか、分からない"
+ },
+ "stateByOutput": {
+  "decisions": {
+   "Verified": "決定ずみ"
+  }
+ },
+ "stateHelpByOutput": {
+  "decisions": {
+   "Verified": "本人が決めた。案を選び直すと、新しい版になる",
+   "Unknown": "まだ選んでいない問いがある"
+  }
+ }
+}

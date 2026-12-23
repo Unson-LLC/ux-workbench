@@ -158,3 +158,12 @@ test("前の版の判断は、当てはまるものだけ引き継ぎ、外し�
   await page.locator("#uxw-status").getByRole("button", { name: "閉じる" }).click();
   await expect(page.locator("#uxw-status")).toBeHidden();
 });
+
+for (const width of [1440, 1180, 1024]) test(`全体表示 ${width}px: 右端の見出しと「残り」が切れない`, async ({ page, site }) => {
+  await page.setViewportSize({ width, height: 900 });
+  for (const path of ["/my-case", "/bike-shop", "/library-desk"]) {
+    await page.goto(site.url + path); await page.locator('#uxw-nav [data-place="all"]').click(); await page.waitForTimeout(400);
+    const over = await page.locator(".uxw-q, .uxw-q *").evaluateAll(all => all.filter(e => { const r = e.getBoundingClientRect(); return r.width && getComputedStyle(e).visibility !== "hidden" && r.right > innerWidth; }).map(e => e.textContent.slice(0, 30)));
+    expect(over, path).toEqual([]);
+  }
+});
