@@ -76,6 +76,12 @@ export function staleSet(S, c) {
   return propagate(S.stack, { have: Object.keys(c.artifacts).filter(k => latest(c, k)), changed, depends });
 }
 
+/** 作るのに要る物。軽い進め方では、まだ無い物を、代わりの物（scope）で読み替える。 */
+export function requiresOf(S, c, key) {
+  if (!S.made(key)) return [];
+  const light = c.routes.map(r => S.stack.playbooks[r]?.light).find(Boolean), needed = light && neededBy(S, c);
+  return [...new Set([...S.skill(key).requires, ...(c.extra?.[key] ?? [])].map(a => light?.replace[a] && !latest(c, a) && needed.has(light.replace[a]) ? light.replace[a] : a))];
+}
 /** 標準では要るのに、入力に使っていない物。 */
 export function skippedInputs(S, c, k) {
   const cur = latest(c, k), light = c.routes.map(r => S.stack.playbooks[r]?.light).find(Boolean);
@@ -104,7 +110,7 @@ export function review(S, c) {
     const open = openAsks(S, c, k), told = freshAnswers(c, k).length;
     const act = open.length ? "answer" : i.undecided ? "decide" : !S.made(k) && i.state === "Stale" ? "recheck" : told ? "use" : i.state === "Stale" ? "remake" : !i.cur ? (S.made(k) ? "make" : "gather")
       : i.cur.state === "Hypothesis" && !missed.length ? "confirm" : S.made(k) ? "remake" : "give";
-    steps.push({ key: k, act, who: HUMAN_ACTS.includes(act) ? "human" : "ai", waits, ready: !waits.length || open.some(a => !a.standard), skipped: missed });
+    steps.push({ key: k, act, who: HUMAN_ACTS.includes(act) ? "human" : "ai", waits, ready: !waits.length || open.some(a => !a.standard) || (act === "use" && !!i.cur), skipped: missed });
   };
   order.forEach(step); result.missing.forEach(step);
   // もう使える物でも、AIが問いを置いたら、人の番に戻す
@@ -135,9 +141,8 @@ const wordOf = v => typeof v === "string" ? v : typeof v === "number" ? String(v
 /** 要る情報の一覧。input はもとにする成果、info は中身、ask は人への問い。source は have / ai / human。 */
 export function needsOf(S, c, r, k) {
   const cur = latest(c, k), out = [], asks = asksOf(S, c, k), used = new Set();
-  const light = c.routes.map(x => S.stack.playbooks[x]?.light).find(Boolean);
-  for (const a of S.made(k) ? [...S.skill(k).requires, ...(c.extra?.[k] ?? [])] : []) {
-    const to = light && !r.usable.has(a) && r.needed.has(light.replace[a]) ? light.replace[a] : a, i = r.info[to];
+  for (const to of requiresOf(S, c, k)) {
+    const i = r.info[to];
     out.push({ kind: "input", key: to, text: S.name(to), source: i.cur ? "have" : S.item(to).needs.some(x => x.ask) ? "human" : "ai", state: i.cur ? i.state : "None" });
   }
   // 決まった見せ方と違う形で入っているときは、項目ごとには読めない
@@ -192,7 +197,7 @@ const usedBy = (c, k, v) => Object.keys(c.artifacts).some(x => c.artifacts[x].ve
 export function addVersion(S, c, key, { content, by, state, basis = [], overturn = [], open = [], check = "", inputs }) {
   const own = c.artifacts[key] ??= { versions: [] }, v = (own.versions.at(-1)?.v ?? 0) + 1;
   // 入力の版は、何も言われなければ、いまある物を使ったとみなす
-  const needs = S.made(key) ? [...S.skill(key).requires, ...(c.extra?.[key] ?? [])] : Object.keys(own.versions.at(-1)?.inputs ?? {});
+  const needs = S.made(key) ? requiresOf(S, c, key) : Object.keys(own.versions.at(-1)?.inputs ?? {});
   const used = inputs ?? Object.fromEntries(needs.filter(a => latest(c, a)).map(a => [a, latest(c, a).v]));
   own.versions.push({ v, at: today(), by, state: STATES.includes(state) ? state : "Hypothesis", content, inputs: used, basis, overturn, open, check });
   return v;
@@ -258,7 +263,7 @@ const plainText = v => typeof v === "string" ? v : JSON.stringify(v, null, 1);
 /** 次の能力への依頼文。能力の手順は、UX Stack の定義の文をそのまま使う。 */
 export function requestText(S, c, r, key, { mcp = false } = {}) {
   const n = S.name, skill = S.provider[key], contract = S.contracts[skill], info = r.info[key], cur = info.cur, item = S.item(key);
-  const needs = skill ? [...S.skill(key).requires, ...(c.extra?.[key] ?? [])] : [], lines = [], goal = skill ? S.skill(key).description : item.how;
+  const needs = requiresOf(S, c, key), lines = [], goal = skill ? S.skill(key).description : item.how;
   lines.push(`# ${c.title}：「${n(key)}」を${cur ? "作り直して" : "作って"}ください`, "", ...(item.why ? [`何のため: ${item.why}`] : []), ...(skill ? [`使う能力: ux-${skill}（${contract?.title?.replace(/^ux-\S+（|）$/g, "") ?? ""}）`] : []), `経路: ${c.routes.map(x => S.stack.playbooks[x].intent).join("、")}`, "", skill ? "## 手順（UX Stack の定義）" : "## 手順", contract?.body ?? goal ?? "", "");
   lines.push("## 入力");
   for (const a of needs) { const i = r.info[a]; lines.push(i.cur ? `- ${n(a)}（${a}）第${i.cur.v}版・${S.labels.states[i.state]}・${i.cur.by.name}` : `- ${n(a)}（${a}）: 無い`); }

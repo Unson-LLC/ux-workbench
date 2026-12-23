@@ -290,5 +290,5 @@ export async function checkCase(dir) {
   for (const { versions } of Object.values(data.artifacts)) for (const { content } of versions) if (content.view === "html" && content.file) content.html = await readFile(join(dir, "assets", content.file), "utf8");
   data = { extra: {}, extraReason: "", memo: {}, asks: {}, ...data, ...(board ? { board } : {}) };
   const { checks, next } = review(S, data);
-  return { errors, warnings, case: data, files, next, gaps: checks.all };
+  return { errors, warnings, case: data, files, assetNames: names, next, gaps: checks.all };
 }

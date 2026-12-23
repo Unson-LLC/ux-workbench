@@ -86,7 +86,12 @@ function start() {
     if (changed.length || asked.length) toast(asked.length ? `「${asked.map(n).join("」「")}」に、AIからの問いがある` : `「${changed.map(n).join("」「")}」が新しくなった`);
   }
   /** 入力の途中で待たせていた変更を、手が空いたら入れる。 */
-  function settle(now) { if (waiting && (now || !busy())) { const next = waiting; waiting = null; if (now) { const got = rebase(base, c, next); base = next; c = got.case; if (got.left) leftOver = got.left; undo = []; recompute(); } else takeCase(next); } }
+  function settle(now) {
+    if (!waiting || !now && busy()) return [];
+    const next = waiting; waiting = null; if (!now) { takeCase(next); return []; }
+    const got = rebase(base, c, next), changed = S.keys.filter(k => JSON.stringify(next.artifacts[k]) !== JSON.stringify(base.artifacts[k]));
+    base = next; c = got.case; if (got.left) leftOver = got.left; undo = []; recompute(); return changed;
+  }
   async function copyText(text) {
     // 埋め込みの中では許されず、試すだけで警告が出るので、はじめから下の方法を使う
     if (!framed) try { await navigator.clipboard.writeText(text); return true; } catch { /* 下の方法で続ける */ }
@@ -104,9 +109,10 @@ function start() {
   const freshText = keys => { const { used, text } = counted(keys), total = [...r.needed].filter(k => r.info[k].cur && r.info[k].state === "Stale").length; return `${text}が${total > used && used ? "新しく" : ""}古くなった`; };
 
   /* ───── 変える。前の形を残し、影響を盤面で見せる ───── */
-  function change(what, fn, { stay = false } = {}) {
+  function change(what, fn, { stay = false, on = here(), late = false } = {}) {
     if (locked()) return;
-    settle(true);
+    // 見ていた物が裏で新しくなっていたら、見ていない版に判断を付けない。答え（late）は、版によらず受け取る
+    if (settle(true).includes(on) && !late) { draw(); return toast(`「${n(on)}」が、先に新しくなっていた。見直してから、もう一度`); }
     undo.push({ c: clone(c), what }); if (undo.length > 30) undo.shift();
     const before = new Set(Object.values(r.info).filter(i => i.state === "Stale").map(i => i.key));
     fn(); recompute();
@@ -367,7 +373,7 @@ function start() {
     change(`「${n(got.key)}」を${prev ? `第${prev.v + 1}版にした` : "入れた"}`, () => {
       addVersion(S, c, got.key, { content: got.content, by: human ? me() : { kind: "ai", name: "AI（渡した結果）" }, state: human ? "Valid" : "Hypothesis", basis: got.basis ?? same?.basis ?? [], overturn: got.overturn ?? same?.overturn ?? [], open: got.open ?? same?.open ?? [], inputs: got.inputs && Object.keys(got.inputs).length ? got.inputs : undefined, check: human ? "人が入れた" : "まだ人が確かめていない" });
       options.reset(); shown = null; versus = null;
-    });
+    }, { on: got.key });
     if (!fresh.size) openArtifact(got.key);
   }
   function handDialog(k, mode = "out") {
@@ -487,7 +493,7 @@ function start() {
     const k = item, got = [...drafts].filter(([key, v]) => key.startsWith(k + "/") && v.trim()).map(([key, v]) => [key.slice(k.length + 1), v.trim()]);
     if (!got.length) { $("#road [data-draft]")?.focus(); return toast("答えを選ぶか、短く書く"); }
     got.forEach(([id]) => drafts.delete(`${k}/${id}`));
-    change(`${got.length}つの問いに答えた`, () => got.forEach(([id, text]) => put(k, id, text)), { stay: true });
+    change(`${got.length}つの問いに答えた`, () => got.forEach(([id, text]) => put(k, id, text)), { stay: true, late: true });
   }
   function fillHoles() {
     const k = item, holes = holeAsks(S, c, k), bad = holes.some(h => { const v = drafts.get(`${k}/${h.id}`)?.trim(); return v && v !== "分からない" && !/^\d+$/.test(v); }); if (bad) return toast("件数は、0以上の整数で入れる");
