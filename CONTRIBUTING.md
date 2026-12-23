@@ -9,6 +9,7 @@ npm ci
 npx playwright install chromium
 npm test                 # 単体テスト（Python 3 が要る）と、実ブラウザのテスト
 npm run check:examples   # 見本とひな形の検査
+npm run check:package    # 配布物の一覧が、控えと同じか
 npm run check:private    # 公開してはいけないものの混入検査
 ```
 
@@ -17,6 +18,9 @@ npm run check:private    # 公開してはいけないものの混入検査
 - **道具（`src/board` と `src/engine`）は題材を知らない。** 見本に合わせた分岐を入れません。必要な違いは案件の側で表します。
 - **UX Stack の正本は `skills/ux-*` の1つだけ。** 能力の名前や数を、画面のコードに書きません。直し方は [docs/ux-stack.md](docs/ux-stack.md) にあります。
 - **0.1 の案件と埋め込みを壊さない。** `uxw.case/1` は同じ画面、同じ保存の形で動かし続けます。
+- **段階と項目の説明はデータに書く。** 段階の分け方、「何のため」、要る情報は `src/board/roadmap.ja.json`、見本は `samples.ja.json` です。段階の順は、UX Stack の依存と矛盾しないことを試験で見ています。
+- **AIの口（MCP）に、人の判断を書く道具を足さない。** 確かめる、決める、理由、答えは、画面からだけ入ります。
+- **配布物のファイルを増減したら、`node scripts/check-package.js --write` で控えを直す。**
 - **実行時の依存は0。** 開発用の依存も、理由がなければ増やしません。
 - **`case.json` の文字列は、必ず `esc()` を通して描く。**
 - **外部と通信しない。** 組み立てたHTMLのCSPを緩めません。

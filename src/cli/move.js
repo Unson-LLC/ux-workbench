@@ -12,13 +12,13 @@ export function tidy(value, pad = "") {
   const inner = pad + "  ", list = Array.isArray(value), rows = list ? value.map(v => inner + tidy(v, inner)) : Object.entries(value).map(([k, v]) => `${inner}${JSON.stringify(k)}: ${tidy(v, inner)}`);
   return `${list ? "[" : "{"}\n${rows.join(",\n")}\n${pad}${list ? "]" : "}"}`;
 }
-const pretty = v => tidy(v) + "\n";
+export const pretty = v => tidy(v) + "\n";
 const today = () => new Date().toLocaleDateString("sv-SE");
 const parse = async file => { try { return JSON.parse(await readFile(file, "utf8")); } catch (e) { throw new Error(`${file}: JSONとして読めません（${e.message}）`); } };
 /** フォルダに書く形。組み立てのときに足した物は除く。 */
-function toFile({ board, ...data }) {
+export function toFile({ board, ...data }) {
   for (const { versions } of Object.values(data.artifacts)) for (const { content } of versions) if (content.view === "html" && content.file) delete content.html;
-  for (const key of ["extra", "memo"]) if (!Object.keys(data[key] ?? {}).length) delete data[key];
+  for (const key of ["extra", "memo", "asks"]) if (!Object.keys(data[key] ?? {}).length) delete data[key];
   if (!data.extraReason) delete data.extraReason;
   return data;
 }
@@ -40,7 +40,7 @@ export async function upgradeCase(from, to, decisionsFile) {
   const { errors, case: old } = await checkCase(from);
   if (errors.length) throw new Error(`検査に落ちました\n${errors.map(e => "  " + e).join("\n")}`);
   if (old.schema === WORKBENCH_SCHEMA) throw new Error(`${from} は、もういまの形です`);
-  let data = { ...upgradeData(old), extra: {}, memo: {}, board: old }, dropped = 0;
+  let data = { ...upgradeData(old), extra: {}, memo: {}, asks: {}, board: old }, dropped = 0;
   if (decisionsFile) {
     const got = applyWork(loadStack(), data, await parse(decisionsFile), { kind: "human", name: "0.1 での判断" });
     if (got.error) throw new Error(`${decisionsFile}: ${got.error}`);

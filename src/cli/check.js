@@ -3,7 +3,7 @@ import { readFile, readdir } from "node:fs/promises";
 import { join } from "node:path";
 import { Script } from "node:vm";
 import { CASE_SCHEMA } from "../engine/model.js";
-import { WORKBENCH_SCHEMA, checkArtifacts, fillArtifacts, review } from "../board/work.js";
+import { WORKBENCH_SCHEMA, checkArtifacts, checkAsks, fillArtifacts, review } from "../board/work.js";
 import { hasView } from "../board/views.js";
 import { loadStack } from "../board/stack.js";
 
@@ -216,7 +216,7 @@ export function checkWorkbench(S, data, { assets = [], board = null } = {}) {
   const errors = [], warnings = [], fail = (path, message) => errors.push(`case.json ${path}: ${message}`), warn = (path, message) => warnings.push(`case.json ${path}: ${message}`);
   if (!isObject(data)) return { errors: ["case.json: オブジェクトが要ります"], warnings };
   for (const key of ["schema", "id", "version", "title", "routes", "artifacts"]) if (!Object.hasOwn(data, key)) fail("", `${key} がありません`);
-  for (const key of Object.keys(data)) if (!["schema", "id", "version", "title", "routes", "extra", "extraReason", "artifacts", "memo"].includes(key)) fail("", `知らない項目 ${key} があります`);
+  for (const key of Object.keys(data)) if (!["schema", "id", "version", "title", "routes", "extra", "extraReason", "artifacts", "memo", "asks"].includes(key)) fail("", `知らない項目 ${key} があります`);
   if (typeof data.id !== "string" || !ID.test(data.id)) fail("id", "英小文字で始まる、英小文字・数字・ハイフンの40文字までにしてください");
   for (const [key, max] of [["version", 40], ["title", 40]]) if (typeof data[key] !== "string" || !data[key].trim() || data[key].length > max) fail(key, `${max}文字までの文字列にしてください`);
   const books = Object.keys(S.stack.playbooks);
@@ -224,6 +224,7 @@ export function checkWorkbench(S, data, { assets = [], board = null } = {}) {
   if (data.extra !== undefined && !(isObject(data.extra) && Object.entries(data.extra).every(([k, v]) => S.made(k) && Array.isArray(v) && v.every(x => S.keys.includes(x))))) fail("extra", "成果の名前と、先に要る成果の一覧にしてください");
   if (Object.keys(data.extra ?? {}).length && !(typeof data.extraReason === "string" && data.extraReason.trim())) fail("extraReason", "順番を足した理由が要ります");
   if (data.memo !== undefined && !(isObject(data.memo) && Object.values(data.memo).every(v => typeof v === "string"))) fail("memo", "文字列だけのオブジェクトにしてください");
+  if (data.asks !== undefined) errors.push(...checkAsks(S, data.asks).map(e => "case.json " + e));
   errors.push(...checkArtifacts(S, data.artifacts).map(e => "case.json " + e));
   if (errors.length) return { errors, warnings };
 
@@ -287,7 +288,7 @@ export async function checkCase(dir) {
   if (errors.length) return { errors, warnings, case: null, files };
   fillArtifacts(data.artifacts);
   for (const { versions } of Object.values(data.artifacts)) for (const { content } of versions) if (content.view === "html" && content.file) content.html = await readFile(join(dir, "assets", content.file), "utf8");
-  data = { extra: {}, extraReason: "", memo: {}, ...data, ...(board ? { board } : {}) };
+  data = { extra: {}, extraReason: "", memo: {}, asks: {}, ...data, ...(board ? { board } : {}) };
   const { checks, next } = review(S, data);
-  return { errors, warnings, case: data, files, next, gaps: checks.all };
+  return { errors, warnings, case: data, files, assetNames: names, next, gaps: checks.all };
 }

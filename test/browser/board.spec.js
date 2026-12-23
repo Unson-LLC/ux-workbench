@@ -19,12 +19,13 @@ function tools(page, root, small) {
     act, home, small,
     async go(key) {
       await home();
+      const map = root.locator("[data-view=map]"); if (await map.getAttribute("aria-pressed") !== "true") await map.click();
       if (small) { await root.locator("#line details").evaluateAll(all => all.forEach(d => { d.open = true; })); await root.locator(`#line [data-open="${key}"]`).click(); }
       else await root.locator(`[data-art="${key}"]`).click();
       await expect(root.locator("#stage")).toBeVisible();
     },
     look: async where => { await page.waitForTimeout(60); expect(await page.evaluate(geometry), where).toEqual([]); },
-    state: root.locator("#stage .sum .st b"), toast: root.locator("#toast"), dlg: root.locator("#dlg"), stale: root.locator("#now .n-top span", { hasText: "古い" }).locator("b"),
+    state: root.locator("#stage .sum .st b"), toast: root.locator("#toast"), dlg: root.locator("#dlg"), stale: root.locator("#now span", { hasText: "古い" }).locator("b"),
     /** 書き出しの窓から、いまの変更を読む。 */
     async work() {
       await home(); await root.locator("#b-case").click(); await act("export", "#pop");
@@ -36,14 +37,43 @@ function tools(page, root, small) {
 for (const [name, width, height] of SIZES) {
   test(`${name}: 開くと、いまの場所、次の番、見落としが分かる`, async ({ page, site }) => {
     const w = await start(page, site, width, height);
-    await expect(page.locator("#now")).toContainText("次はこれ"); await expect(page.locator("#now")).toContainText("あなたの番"); await expect(page.locator(".n-gap strong")).toHaveText("10");
-    await w.look("全体");
-    await page.locator(".n-gap").click(); await w.look("見落とし");
+    const road = page.locator("#road"); await expect(road.locator(".nx")).toContainText("あなたの番"); await expect(road.locator(".nx h1")).toContainText("目的"); await expect(page.locator("#b-gaps b")).toHaveText("10");
+    await expect(road.locator(".ph")).toHaveCount(6); await expect(road.locator(".is-done b").first()).toHaveText("現場を知る"); await expect(road.locator(".is-now b").first()).toHaveText("目的を決める"); await expect(road.locator(".tl")).toHaveText(/8 \/ 19 済み.*残り 11.*あなたの番 10.*AIの番 1/); await expect(page.locator("#view,#line").first()).toBeHidden();
+    await w.look("道のり");
+    await page.locator("[data-view=map]").click(); await w.look("つながり"); await page.locator("[data-view=road]").click();
+    await page.locator("#b-gaps").click(); await w.look("見落とし");
     await page.locator("#pop [data-gap]").first().click(); await expect(page.locator(".is-lit")).toHaveCount(1);
   });
 
+  test(`${name}: 段階を押すと項目が、項目を押すと4つのことが、順に出る`, async ({ page, site }) => {
+    const w = await start(page, site, width, height), road = page.locator("#road");
+    for (const id of await road.locator("[data-phase]").evaluateAll(all => all.map(e => e.dataset.phase))) {
+      await page.locator(`[data-phase="${id}"]`).click(); await expect(page.locator(`[data-phase="${id}"]`)).toHaveAttribute("aria-expanded", "true"); await w.look(id);
+      for (const k of await road.locator(".im").evaluateAll(all => all.map(e => e.dataset.item))) {
+        await road.locator(`.im[data-item="${k}"]`).click(); await expect(road.locator(".dc>div>section>h3")).toHaveText([/何のために/, /できあがり/, /要る情報/, /次の動き/]); await w.look(`${id} ${k}`);
+        if (w.small) await road.locator(".dt .bk").click();
+      }
+      if (w.small) await page.locator(`[data-phase="${id}"]`).click();
+    }
+    await page.goto("about:blank"); await page.goto(site.url + "/board#item=target"); await expect(road.locator(".dt h2")).toHaveText("目的");
+  });
+
+  test(`${name}: まだ何も無い案件は、見本と短い問いから始まる`, async ({ page, site }) => {
+    const w = await start(page, site, width, height, "/blank"), road = page.locator("#road"); await w.look("空の道のり");
+    await expect(road.locator(".is-off")).toHaveCount(2); await expect(road.locator(".is-off").last()).toContainText("今回は使わない");   // 使わない段階も、場所は分かる
+    await road.locator(".nx .pri").click(); await expect(road.locator(".dt h2")).toHaveText("依頼"); await expect(road.locator(".pv")).toHaveClass(/is-sample/); await expect(road.locator(".sp-t")).toHaveText("見本"); await w.look("空の依頼");
+    await road.locator("[data-draft]").first().fill("棚がいっぱいで、本を探すのに時間がかかる"); await road.locator('[data-fill$="/keeps"]').click(); await expect(road.locator("[data-draft]").first()).toHaveValue(/棚がいっぱい/); await w.act("answer", "#road");
+    await expect(road.locator("[data-draft]")).toHaveCount(1); await expect(road.locator(".nd-l .is-have")).toHaveCount(2); await road.locator("[data-draft]").fill("すぐ見つかる"); await w.act("answer", "#road");
+    await expect(road.locator(".d4")).toContainText("AIに渡す");
+    const back = async () => { if (w.small) await road.locator(".dt .bk").click(); }; await back(); const { asks } = await w.work(); await road.locator('.im[data-item="brief"]').click(); expect(asks.brief.map(a => a.answer.text)).toEqual(["棚がいっぱいで、本を探すのに時間がかかる", "分からない", "すぐ見つかる"]);
+    await w.act("hand", "#road"); expect(await page.locator("#h-text").inputValue()).toContain("だれが、どんなときに困っていますか → 棚がいっぱいで"); await w.act("dlg-close", "#dlg");
+    await back();
+    const ph = await road.locator("[data-phase]").evaluateAll(all => all.map(e => e.dataset.phase));
+    for (const id of ph) { if (await page.locator(`[data-phase="${id}"]`).getAttribute("aria-expanded") === "false") await page.locator(`[data-phase="${id}"]`).click(); for (const k of await road.locator(".im").evaluateAll(all => all.map(e => e.dataset.item))) { await road.locator(`.im[data-item="${k}"]`).click(); await expect(road.locator(".pv")).toHaveClass(/is-sample/); await w.look(`見本 ${k}`); await back(); } }
+  });
+
   test(`${name}: すべての成果物が、はみ出さず重ならずに開く`, async ({ page, site }) => {
-    const w = await start(page, site, width, height);
+    const w = await start(page, site, width, height); await w.go("evidence"); await w.home();
     const keys = await page.locator("[data-art]").evaluateAll(all => all.map(e => e.dataset.art)); expect(keys.length).toBeGreaterThanOrEqual(19);
     for (const k of keys) { await w.go(k); await w.look(k); }
   });
@@ -104,6 +134,14 @@ test("人の判断: 読んだだけと、実物で確かめたを分ける。違
   await page.keyboard.press("Control+z"); await expect(page.locator('[data-art="target"]')).not.toHaveClass(/s-Stale/);
 });
 
+test("道のりの上で、合っているかを決め、件数を短い問いで入れる", async ({ page, site }) => {
+  const w = await start(page, site), road = page.locator("#road"); await road.locator(".nx .pri").click(); await w.act("ok", "#road"); await page.locator("#j-why").fill("店主に見てもらった"); await w.act("read", "#road");
+  await expect(road.locator(".dt>header .st")).toHaveText("済み"); await expect(road.locator(".nx h1")).toContainText("減らす仕事"); await expect(road.locator(".is-now .wh")).toHaveText("あなた 2"); await page.locator("#toast [data-do=undo]").click(); await expect(road.locator(".dt>header .st")).toContainText("仮説");
+  await page.locator('[data-phase="choose"]').click(); await road.locator('.im[data-item="content"]').click(); await road.locator("[data-draft]").fill("3"); await w.act("fill", "#road"); await expect(road.locator(".d4")).toContainText("済み"); await expect(page.locator("#b-gaps b")).toHaveText("9");
+  await page.locator('[data-phase="trim"]').click(); await road.locator('.im[data-item="authority"]').click(); await road.locator('[data-fill][data-v="よい"]').click(); await w.act("answer", "#road"); await expect(road.locator(".d4")).toContainText("あなたの答えを、AIが中身に入れる");   // AIの問いに答えると、AIの番になる
+  await page.keyboard.press("Escape"); await expect(road.locator(".dt")).toHaveCount(0); await page.keyboard.press("Escape"); await expect(road.locator(".pn")).toHaveCount(0);
+});
+
 test("未決を残すと、盤面に「残り」と数が出る", async ({ page, site }) => {
   const w = await start(page, site); await w.go("decisions");
   for (const [q, o] of [["pick", "week"], ["undo", "after"]]) { await page.locator(`[data-tab="${q}"]`).click(); await page.locator(`[data-opt="${q}.${o}"] [data-do=pick]`).click(); const go = page.locator("#dlg [data-do=ask-ok]"); if (await go.isVisible()) await go.click(); }
@@ -111,7 +149,7 @@ test("未決を残すと、盤面に「残り」と数が出る", async ({ page,
 });
 
 test("見落としに人が答えると減る。件数、やめる理由、範囲", async ({ page, site }) => {
-  const w = await start(page, site), left = page.locator(".n-gap strong");
+  const w = await start(page, site), left = page.locator("#b-gaps b");
   await w.go("content"); await page.locator("[data-real]").last().fill("3"); await w.act("counts"); await w.home(); await expect(left).toHaveText("9");
   await w.go("decisions"); await page.locator('[data-tab="=kept"]').click(); await w.act("approve"); await w.home(); await expect(left).toHaveText("8");
   await w.go("flow"); await w.act("later"); await w.act("later-ok", "#dlg"); await expect(page.locator("#dlg .er")).toContainText("理由"); await page.locator("#l-why").fill("次の版で考える"); await w.act("later-ok", "#dlg"); await w.home(); await expect(left).toHaveText("7");
@@ -175,5 +213,23 @@ test("埋め込み: 埋め込み先が状態を出すときは、衝突の後の
 test("埋め込み: 閲覧のみと、違う案件では、変える操作ができない", async ({ page, site }) => {
   const w = await embed(page, site, { readOnly: true }); await expect(w.quiet).toHaveText("閲覧のみ"); await w.go("states"); for (const b of ["ok", "ng", "edit", "memo"]) await expect(w.f.locator(`#stage [data-do=${b}]`).first()).toBeDisabled();
   await page.keyboard.press("Control+z"); expect(await page.evaluate(() => host.saves.length)).toBe(0);
-  const other = await embed(page, site, { caseId: "other" }); await expect(other.box).toContainText("案件が違います"); await expect(other.f.locator("#b-add")).toBeDisabled();
+  const other = await embed(page, site, { caseId: "other" }); await expect(other.box).toContainText("案件が違います"); await other.f.locator("#b-case").click(); await expect(other.f.locator("#pop [data-do=edit-new]")).toBeDisabled();
+});
+
+for (const [name, width, height] of [["1440px", 1440, 900], ["390px", 390, 844]]) test(`選んだ理由を任意で残せる。書かなくても進め、開き直しても残る（${name}）`, async ({ page, site }) => {
+  const w = await start(page, site, width, height); await w.go("decisions"); await page.locator('[data-tab="pick"]').click();
+  const yes = page.locator(".opt.is-yes"), write = yes.locator("[data-do=owhy]");
+  await expect(write).toHaveText("理由を書く"); await expect(page.locator("[data-do=owhy]")).toHaveCount(1);
+  await write.click(); await page.locator("#m-text").fill("電話の手間を減らす"); await w.act("note-ok", "#dlg"); await expect(yes).toContainText("理由：電話の手間を減らす"); await w.look("選んだ理由");
+  await page.reload(); await page.waitForSelector('html[data-ready="1"]'); await w.go("decisions"); await page.locator('[data-tab="pick"]').click(); await expect(yes).toContainText("理由：電話の手間を減らす");
+});
+
+test("開いた段階は、端でも下の面と切れ目なくつながり、済みは1回だけ出る", async ({ page, site }) => {
+  await start(page, site);
+  for (const [at, side] of [["first", "Left"], ["last", "Right"]]) {
+    await page.locator("#road .ph button[data-phase]")[at]().click();
+    expect(await page.locator("#road .pn").evaluate((e, s) => getComputedStyle(e)[`borderTop${s}Radius`], side)).toBe("0px");
+    if (at === "first") for (const t of await page.locator("#road .im").allInnerTexts()) expect(t.match(/済み/g)).toHaveLength(1);
+  }
+  await expect(page.locator("#b-route")).toHaveText("画面を作る ＋ 任せ方を決める ＋ 使って試す");
 });

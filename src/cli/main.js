@@ -4,14 +4,17 @@ import { checkCase } from "./check.js";
 import { buildCase } from "./build.js";
 import { initCase } from "./init.js";
 import { serveCase } from "./serve.js";
+import { runMcp } from "./mcp.js";
 import { importWork, upgradeCase } from "./move.js";
 import { copySkills } from "./skills.js";
 
 const USAGE = `使い方
-  npx @unson/ux-workbench init <dir>                  ひな形を置く
+  npx @unson/ux-workbench init <dir> --title 名前 [--route redesign]   空の案件を置く
+  npx @unson/ux-workbench init <dir>                  書き方の例が入ったひな形を置く
+  npx @unson/ux-workbench mcp <dir>                   AIをつなぐ（MCP、標準入出力）
   npx @unson/ux-workbench check <dir>                 案件を検査する
   npx @unson/ux-workbench build <dir> -o out.html     1つのHTMLにまとめる
-  npx @unson/ux-workbench serve <dir> [--port 4173]   手元で開く（127.0.0.1 のみ）
+  npx @unson/ux-workbench serve <dir> [--port 4173]   手元で開く（127.0.0.1 のみ）。答えと変更は案件に残る
   npx @unson/ux-workbench import <変更.json> <dir>    画面で書き出した変更を、案件に入れる
   npx @unson/ux-workbench skills <dir>                UX Stack と手引きのスキルを写す
   npx @unson/ux-workbench upgrade <旧> <新> [--decisions 判断.json]   0.1 の案件を、いまの形に移す
@@ -22,17 +25,19 @@ npx ux-workbench は別の作者のものです。必ず @unson/ を付けてく
 export async function main(argv) {
   let parsed;
   try {
-    parsed = parseArgs({ args: argv, allowPositionals: true, options: { output: { type: "string", short: "o" }, port: { type: "string", short: "p" }, decisions: { type: "string" }, help: { type: "boolean", short: "h" } } });
+    parsed = parseArgs({ args: argv, allowPositionals: true, options: { output: { type: "string", short: "o" }, port: { type: "string", short: "p" }, title: { type: "string" }, route: { type: "string", multiple: true }, decisions: { type: "string" }, help: { type: "boolean", short: "h" } } });
   } catch (error) { console.error(error.message + "\n\n" + USAGE); return 2; }
   const { values, positionals: [command, dir, second, ...rest] } = parsed;
   if (values.help) { console.log(USAGE); return 0; }
   const port = values.port === undefined ? 4173 : Number(values.port);
-  if (!["init", "check", "build", "serve", "import", "skills", "upgrade"].includes(command) || !dir || ["import", "upgrade"].includes(command) !== !!second || rest.length || !(Number.isInteger(port) && port >= 0 && port < 65536) || (command === "build" && !values.output)) { console.error(USAGE); return 2; }
+  if (!["init", "check", "build", "serve", "mcp", "import", "skills", "upgrade"].includes(command) || !dir || ["import", "upgrade"].includes(command) !== !!second || rest.length || !(Number.isInteger(port) && port >= 0 && port < 65536) || (command === "build" && !values.output)) { console.error(USAGE); return 2; }
   const report = warnings => warnings.forEach(w => console.error("注意  " + w));
   try {
     if (command === "init") {
-      await initCase(dir);
-      console.log(`${dir} にひな形を置きました。\n次: npx @unson/ux-workbench serve ${dir}`);
+      await initCase(dir, { title: values.title, routes: values.route });
+      console.log(`${dir} に${values.title === undefined ? "ひな形" : "空の案件"}を置きました。\n次: npx @unson/ux-workbench serve ${dir}`);
+    } else if (command === "mcp") {
+      await runMcp(dir);
     } else if (command === "check") {
       const { errors, warnings, next, gaps } = await checkCase(dir);
       report(warnings);
@@ -64,7 +69,7 @@ export async function main(argv) {
       report(warnings);
       if (errors.length) { errors.forEach(e => console.error("エラー  " + e)); return 1; }
       const { url } = await serveCase(dir, port);
-      console.log(`${url} で開けます。止めるときは Ctrl+C`);
+      console.log(`${url} で開けます。画面での答えと変更は、案件フォルダに残ります。止めるときは Ctrl+C`);
       return undefined;   // 待ち続ける
     }
     return 0;

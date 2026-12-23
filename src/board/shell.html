@@ -11,8 +11,9 @@
 </style>
 </head>
 <body>
-<header id="bar"><button id="b-case" aria-haspopup="true"></button><button id="b-route" aria-haspopup="true"></button><span class="sv" role="status"></span><span class="sp"></span><div id="zoom"><button data-z="-1" aria-label="縮小">−</button><output></output><button data-z="1" aria-label="拡大">＋</button><button data-z="0">全体</button></div><button id="b-add">成果物を入れる</button><button id="b-hand">AIに渡す</button></header>
-<section id="now" aria-label="いまの進み"></section>
+<header id="bar"><button id="b-case" aria-haspopup="true"></button><button id="b-route" aria-haspopup="true"></button><span class="sv" role="status"></span><span class="sp"></span><button id="b-gaps" data-pop="gaps" aria-haspopup="true"></button><div id="zoom"><button data-z="-1" aria-label="縮小">−</button><output></output><button data-z="1" aria-label="拡大">＋</button><button data-z="0">全体</button></div><div id="b-view" role="group" aria-label="見方"><button data-view="road">道のり</button><button data-view="map">つながり</button></div></header>
+<main id="road" aria-label="道のり"></main>
+<p id="now" aria-label="印の読み方と数"></p>
 <main id="view" aria-label="成果物の盤面"><div id="world"><svg id="wires" width="1" height="1" aria-hidden="true"></svg><div id="cards"></div></div></main>
 <main id="line" aria-label="番の順の一覧"></main>
 <section id="stage" role="dialog" aria-modal="true" aria-labelledby="st-name" hidden></section>

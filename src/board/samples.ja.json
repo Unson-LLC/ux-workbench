@@ -1,0 +1,184 @@
+{
+  "note": "架空の図書館が、本の取り置きを見直すときの見本",
+  "assets": {
+    "s-list": "data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20180%20300%22%3E%3Crect%20width%3D%22180%22%20height%3D%22300%22%20fill%3D%22%23fff%22%2F%3E%3Crect%20x%3D%2214%22%20y%3D%2218%22%20width%3D%2290%22%20height%3D%2210%22%20rx%3D%223%22%20fill%3D%22%235a626b%22%2F%3E%3Crect%20x%3D%2214%22%20y%3D%2246%22%20width%3D%22152%22%20height%3D%2240%22%20rx%3D%225%22%20fill%3D%22%23e3e6e8%22%2F%3E%3Crect%20x%3D%2214%22%20y%3D%2294%22%20width%3D%22152%22%20height%3D%2240%22%20rx%3D%225%22%20fill%3D%22%23e3e6e8%22%2F%3E%3Crect%20x%3D%2214%22%20y%3D%22142%22%20width%3D%22152%22%20height%3D%2240%22%20rx%3D%225%22%20fill%3D%22%23e3e6e8%22%2F%3E%3Crect%20x%3D%2214%22%20y%3D%22190%22%20width%3D%22152%22%20height%3D%2240%22%20rx%3D%225%22%20fill%3D%22%23e3e6e8%22%2F%3E%3Crect%20x%3D%2214%22%20y%3D%22258%22%20width%3D%22152%22%20height%3D%2226%22%20rx%3D%226%22%20fill%3D%22%238b939b%22%2F%3E%3C%2Fsvg%3E",
+    "s-day": "data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20180%20300%22%3E%3Crect%20width%3D%22180%22%20height%3D%22300%22%20fill%3D%22%23fff%22%2F%3E%3Crect%20x%3D%2214%22%20y%3D%2218%22%20width%3D%2290%22%20height%3D%2210%22%20rx%3D%223%22%20fill%3D%22%235a626b%22%2F%3E%3Crect%20x%3D%2214%22%20y%3D%2246%22%20width%3D%2270%22%20height%3D%2234%22%20rx%3D%225%22%20fill%3D%22%23e3e6e8%22%2F%3E%3Crect%20x%3D%2214%22%20y%3D%2292%22%20width%3D%2270%22%20height%3D%2234%22%20rx%3D%225%22%20fill%3D%22%235a626b%22%2F%3E%3Crect%20x%3D%2214%22%20y%3D%22138%22%20width%3D%2270%22%20height%3D%2234%22%20rx%3D%225%22%20fill%3D%22%23e3e6e8%22%2F%3E%3Crect%20x%3D%2214%22%20y%3D%22184%22%20width%3D%2270%22%20height%3D%2234%22%20rx%3D%225%22%20fill%3D%22%23e3e6e8%22%2F%3E%3Crect%20x%3D%2214%22%20y%3D%22258%22%20width%3D%22152%22%20height%3D%2226%22%20rx%3D%226%22%20fill%3D%22%238b939b%22%2F%3E%3C%2Fsvg%3E",
+    "s-done": "data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20180%20300%22%3E%3Crect%20width%3D%22180%22%20height%3D%22300%22%20fill%3D%22%23fff%22%2F%3E%3Crect%20x%3D%2214%22%20y%3D%2218%22%20width%3D%2290%22%20height%3D%2210%22%20rx%3D%223%22%20fill%3D%22%235a626b%22%2F%3E%3Crect%20x%3D%2214%22%20y%3D%2260%22%20width%3D%22152%22%20height%3D%2290%22%20rx%3D%225%22%20fill%3D%22%23e3e6e8%22%2F%3E%3Crect%20x%3D%2214%22%20y%3D%22164%22%20width%3D%22110%22%20height%3D%2212%22%20rx%3D%225%22%20fill%3D%22%23e3e6e8%22%2F%3E%3Crect%20x%3D%2214%22%20y%3D%22186%22%20width%3D%2280%22%20height%3D%2212%22%20rx%3D%225%22%20fill%3D%22%23e3e6e8%22%2F%3E%3Crect%20x%3D%2214%22%20y%3D%22258%22%20width%3D%22152%22%20height%3D%2226%22%20rx%3D%226%22%20fill%3D%22%238b939b%22%2F%3E%3C%2Fsvg%3E"
+  },
+  "items": {
+    "brief": { "view": "brief", "quote": "取り置いた本を、取りに来ない人が多くて、棚がいつもいっぱいです。", "quoteNote": "受付の人の話", "wants": [ "取りに来る日が、先に分かる" ], "keeps": [ "電話でも受け付ける" ] },
+    "evidence": {
+      "view": "facts",
+      "facts": [
+        { "id": "E1", "kind": "record", "text": "先月の取り置き120件のうち、34件が期限切れになった。", "source": "取り置きの台帳" },
+        { "id": "E2", "kind": "seen", "text": "期限の日は、控えの紙にだけ書いてある。", "source": "受付での観察" },
+        { "id": "G1", "kind": "guess", "text": "期限を忘れている人が多い。", "source": "受付1人の話" }
+      ],
+      "unseen": [ "取りに来なかった人の理由" ]
+    },
+    "surface": { "view": "gallery", "images": [ { "asset": "s-list", "caption": "取り置きの一覧" }, { "asset": "s-done", "caption": "受け付けた後" } ] },
+    "context": {
+      "view": "roles",
+      "roles": [
+        { "name": "利用者", "goal": "読みたい本を確実に借りる", "fear": "行ったのに本が無い", "duty": "期限までに来る", "power": "取り置きと取り消し", "veto": null },
+        { "name": "受付", "goal": "棚を空けておく", "fear": "渡し間違い", "duty": "本の用意と受け渡し", "power": "期限の延長", "veto": "延長を断る" }
+      ],
+      "missing": []
+    },
+    "states": {
+      "view": "states",
+      "nodes": [
+        { "id": "a", "label": "受付ずみ", "col": 0, "row": 0, "kind": "start" },
+        { "id": "b", "label": "用意できた", "col": 1, "row": 0, "kind": "mid" },
+        { "id": "c", "label": "渡した", "col": 2, "row": 0, "kind": "end" },
+        { "id": "d", "label": "期限切れ", "col": 1, "row": 1, "kind": "risk" }
+      ],
+      "edges": [ { "from": "a", "to": "b", "label": "棚に置く" }, { "from": "b", "to": "c", "label": "来館" }, { "from": "b", "to": "d", "label": "7日過ぎる" } ],
+      "unexplained": [],
+      "workarounds": [ "期限が近い本に、付せんを貼る" ]
+    },
+    "rules": {
+      "view": "rules",
+      "rules": [
+        {
+          "when": "期限の日に「明日行く」と電話が来た",
+          "then": "1日だけ延ばす",
+          "see": "次に待っている人がいるか",
+          "lose": "待っている人の信用",
+          "change": "次に待つ人がいる",
+          "guess": "延ばさない",
+          "actual": "延ばさなかった",
+          "hit": true
+        }
+      ]
+    },
+    "cause": { "view": "markdown", "text": "## 症状\n期限切れが、土曜に受け付けた分に多い。\n\n## 原因の仮説\n- 期限の日が休館日に当たる\n- 用意できた知らせに、気づいていない\n\n## 見分ける観察\n知らせを開いた人だけで、期限切れの割合を比べる。" },
+    "target": {
+      "view": "target",
+      "who": "取り置いた人",
+      "outcome": "期限の前に、来るか取り消すかを自分で決められる",
+      "keeps": [ "電話での受付を残す" ],
+      "fails": [ { "text": "期限切れの割合", "value": "28%" }, { "text": "受付が電話をかけた回数", "value": null } ],
+      "missing": []
+    },
+    "work": {
+      "view": "compare",
+      "rows": [
+        { "work": "期限の前に電話する", "keep": [ "", "1日15分" ], "drop": [ "電話の手間", "忘れる人が増える" ], "auto": [ "電話の手間", "知らせの文を直す仕事" ], "hand": null, "pick": "auto" },
+        { "work": "控えの紙に期限を書く", "keep": [ "", "書き間違い" ], "drop": [ "書く手間", "" ], "auto": null, "hand": null, "pick": "drop" }
+      ],
+      "missing": []
+    },
+    "authority": {
+      "view": "authority",
+      "acts": [
+        { "act": "期限を知らせる", "run": "仕組み", "approve": "いらない", "undo": "知らせを止める", "fail": "受付" },
+        { "act": "期限を延ばす", "run": "受付", "approve": "次に待つ人がいない", "undo": "元の期限に戻す", "fail": "館長" }
+      ],
+      "missing": []
+    },
+    "experience": {
+      "view": "experience",
+      "stories": [
+        { "id": "S1", "role": "利用者", "stage": "onboarding", "title": "取り置きの約束を知る", "slice": "mvp" },
+        { "id": "S2", "role": "利用者", "stage": "daily", "title": "期限を見て、来る日を決める", "slice": "mvp" },
+        { "id": "S3", "role": "利用者", "stage": "exception", "title": "行けなくなり、取り消す", "slice": "mvp" },
+        { "id": "S4", "role": "受付", "stage": "handover", "title": "期限の近い本を、次の当番へ伝える", "slice": "later", "reason": "紙で足りている" }
+      ],
+      "stage_none_reasons": { "exit": "取り置きは、渡したら終わる" }
+    },
+    "objects": {
+      "view": "objects",
+      "objects": [
+        {
+          "name": "取り置き",
+          "attributes": [ { "name": "期限", "set_by": [ "受付" ], "where": "取り置きの詳細" }, { "name": "受け取る人", "set_by": [ "利用者" ], "where": "申し込み" } ],
+          "operations": {
+            "create": { "status": "mvp", "roles": [ "利用者" ] },
+            "read": { "status": "mvp", "roles": [ "利用者", "受付" ] },
+            "update": { "status": "mvp", "roles": [ "受付" ] },
+            "suspend": { "status": "na", "reason": "止める場面がない" },
+            "cancel": { "status": "mvp", "roles": [ "利用者" ] },
+            "resume": { "status": "na", "reason": "申し込み直す" },
+            "archive": { "status": "mvp", "roles": [ "仕組み" ] },
+            "export": { "status": "na", "reason": "使う人がいない" }
+          }
+        }
+      ]
+    },
+    "ia": {
+      "view": "ia",
+      "entry": "用意できた知らせから入る",
+      "places": [ { "name": "この取り置き", "sub": [ "期限", "開館日", "取り消す" ], "main": true }, { "name": "一覧", "sub": [ "ほかの取り置き" ] } ],
+      "judgments": [ { "name": "いつ行くか", "seen": [ "期限", "開館日" ], "away": [ "混む時間" ] } ],
+      "missing": []
+    },
+    "flow": {
+      "view": "flow",
+      "flows": [
+        { "id": "F1", "title": "取りに行く", "steps": [ "知らせを開く", "期限を見る", "来る日を選ぶ", "受け取る" ], "covers_stories": [], "covers_ops": [] },
+        { "id": "F2", "title": "行けなくなった", "steps": [ "知らせを開く", "取り消す", "次の人へ回る" ], "covers_stories": [], "covers_ops": [] }
+      ],
+      "edge_cases": {
+        "empty_state": { "handled_in": [ "F1" ] },
+        "unauthorized": { "na_reason": "本人だけが開ける" },
+        "interrupted": { "handled_in": [ "F1" ] },
+        "cancel_undo": { "handled_in": [ "F2" ] },
+        "conflict": { "na_reason": "同時に変える人がいない" }
+      },
+      "reference_check": { "none_reason": "見本なので比べていない" }
+    },
+    "criterion": { "view": "markdown", "text": "## 比べる軸\n- 期限と開館日を、同時に見られるか\n- 取り消すまでに、何回押すか" },
+    "patterns": {
+      "view": "markdown",
+      "text": "| 例 | 採る所 | 採らない所と理由 |\n|---|---|---|\n| 宅配の受取日を変える画面 | 選べる日だけを出す | 時間帯の指定。図書館では要らない |\n| 歯科の予約の知らせ | 前の日に1回だけ送る | 返事が無いと取り消す決まり |"
+    },
+    "tokens": {
+      "view": "tokens",
+      "colors": [ { "name": "本文", "value": "#2b3036" }, { "name": "地", "value": "#f1f2f3" }, { "name": "押す所", "value": "#5a626b" } ],
+      "type": [ { "name": "見出し", "size": 18, "weight": 700 }, { "name": "本文", "size": 14, "weight": 400 } ],
+      "rules": [ "押す所の高さは、44px以上" ],
+      "missing": []
+    },
+    "content": {
+      "view": "content",
+      "rows": [
+        { "kind": "1人の取り置き", "basis": "", "real": 6, "shown": 6, "with_media": 0 },
+        { "kind": "同じ日が期限の本", "basis": "", "real": 23, "shown": 23, "with_media": 0 }
+      ]
+    },
+    "question": { "view": "markdown", "text": "## 試す問い\n来る日は、暦から選ぶのと、近い開館日の一覧から選ぶのと、どちらが早いか。\n\n## 答えで変わること\n画面の形と、選べる日の数。" },
+    "decisions": {
+      "view": "decisions",
+      "ledger": {
+        "sources": [],
+        "decisions": [
+          { "id": "D1", "text": "来る日は、近い開館日の一覧から選ぶ", "source": "館長の答え", "status": "kept", "where": "この取り置き" },
+          { "id": "D2", "text": "混む時間を見せる", "source": "受付の希望", "status": "later", "reason": "記録がまだ無い" }
+        ]
+      }
+    },
+    "prototype": { "view": "gallery", "images": [ { "asset": "s-day", "caption": "開館日の一覧から選ぶ" } ] },
+    "scope": { "view": "markdown", "text": "## 変える\n取り置きの詳細の、期限の見せ方\n\n## 変えない\n申し込みの手順、一覧" },
+    "mock": {
+      "view": "gallery",
+      "images": [ { "asset": "s-list", "caption": "取り置きの一覧" }, { "asset": "s-day", "caption": "来る日を選ぶ" }, { "asset": "s-done", "caption": "決まった後" } ]
+    },
+    "issues": {
+      "view": "issues",
+      "screens": [
+        {
+          "asset": "s-list",
+          "name": "取り置きの一覧",
+          "pins": [ { "x": 0.5, "y": 0.22, "kind": "表示", "text": "期限の日が、一覧に出ていない" }, { "x": 0.5, "y": 0.9, "kind": "操作", "text": "取り消すボタンが、いちばん目立つ" } ]
+        }
+      ],
+      "unchecked": []
+    },
+    "task": { "view": "markdown", "text": "## 頼むこと\n「取り置いた本を、来週のどこかで取りに行くことにしてください」\n\n## 終わり\n来る日が決まったと、本人が言ったとき" },
+    "finding": { "view": "markdown", "text": "## 試した人\n図書館を使う3人。説明はしない。\n\n## 見たこと\n- 2人が、期限の日を選べると思って押した\n- 1人が、取り消すボタンを探して一覧へ戻った\n\n## 試していないこと\n電話で受け付けた人" },
+    "baseline": { "view": "markdown", "text": "| 値 | 変える前 | 期間 |\n|---|---|---|\n| 期限切れ | 120件のうち34件 | 先月 |" },
+    "outcome": { "view": "markdown", "text": "| 値 | 変えた後 | 期間 |\n|---|---|---|\n| 期限切れ | 118件のうち15件 | 今月 |" },
+    "impact": { "view": "markdown", "text": "## 前と後\n期限切れは、28%から13%になった。\n\n## ほかの原因\n今月は、休館日が2日少ない。\n\n## 負担が移った先\n受付への問い合わせは、増えていない。" }
+  }
+}

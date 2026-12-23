@@ -33,6 +33,8 @@ jobs:
           npx --no-install ux-workbench check my-case
           npx --no-install ux-workbench build my-case -o out.html
           test -s out.html
+          npx --no-install ux-workbench init blank --title 試験
+          echo '{"jsonrpc":"2.0","id":1,"method":"ping"}' | npx --no-install ux-workbench mcp blank | grep -q '"result":{}'
           npx --no-install ux-workbench skills agent-skills
           python3 agent-skills/ux-mode/scripts/check.py
   browser:

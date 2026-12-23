@@ -11,6 +11,6 @@ export function stackDefinition() {
     const body = skill(`ux-${name}/SKILL.md`).replace(/^---\n[\s\S]*?\n---\n/, "").trim(), [head, ...rest] = body.split("\n");
     contracts[name] = { title: head.replace(/^#\s*/, ""), body: rest.join("\n").trim() };
   }
-  return read = { stack, contracts, labels: own("labels.ja.json"), shapes: own("shapes.json"), version: own("stack-version.json").version };
+  return read = { stack, contracts, labels: own("labels.ja.json"), shapes: own("shapes.json"), roadmap: own("roadmap.ja.json"), samples: own("samples.ja.json"), version: own("stack-version.json").version };
 }
 export const loadStack = () => readStack(stackDefinition());

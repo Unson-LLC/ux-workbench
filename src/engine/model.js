@@ -4,6 +4,8 @@ export const CASE_SCHEMA = "uxw.case/1";
 export const DECISIONS_SCHEMA = "uxw.decisions/1";
 export const MAX_DECISIONS_BYTES = 256 * 1024;
 export const DECISION_PARTS = ["pick", "no", "memo", "ask", "fact", "scope"];
+/** 無くてもよい部分。書かれていないときは、書き出しにも足さない。 */
+export const OPTIONAL_PARTS = ["why"];
 
 const own = (o, k) => o != null && Object.prototype.hasOwnProperty.call(o, k);
 const plain = o => o !== null && typeof o === "object" && !Array.isArray(o);
@@ -31,7 +33,7 @@ export function indexCase(data) {
 function known(index, part, key, value) {
   if (part === "pick") return index.options.has(key + "." + value);
   if (part === "no" || part === "memo") return index.options.has(key);
-  if (part === "ask") return index.questions.has(key);
+  if (part === "ask" || part === "why") return index.questions.has(key);
   return index[part === "fact" ? "facts" : "scope"].has(key);
 }
 
@@ -40,6 +42,7 @@ const TYPES = {
   no: v => v === true,
   memo: v => typeof v === "string",
   ask: v => typeof v === "string",
+  why: v => typeof v === "string" && v.length <= 200,
   fact: v => typeof v === "boolean",
   scope: v => typeof v === "boolean"
 };
@@ -61,9 +64,9 @@ export function validateDecisions(value, { caseId, caseData } = {}) {
   if (typeof value.caseVersion !== "string") errors.push("caseVersion が文字列ではありません");
   const index = caseData && indexCase(caseData);
   for (const key of Object.keys(value)) {
-    if (!["schema", "caseId", "caseVersion", ...DECISION_PARTS].includes(key)) errors.push("知らない項目があります: " + key.slice(0, 40));
+    if (!["schema", "caseId", "caseVersion", ...DECISION_PARTS, ...OPTIONAL_PARTS].includes(key)) errors.push("知らない項目があります: " + key.slice(0, 40));
   }
-  for (const part of DECISION_PARTS) {
+  for (const part of [...DECISION_PARTS, ...OPTIONAL_PARTS.filter(p => own(value, p))]) {
     if (!plain(value[part])) { errors.push(part + " がオブジェクトではありません"); continue; }
     for (const [key, v] of Object.entries(value[part])) {
       if (!TYPES[part](v)) errors.push(`${part}.${key.slice(0, 80)} の値の型が違います`);
@@ -77,10 +80,10 @@ export function validateDecisions(value, { caseId, caseData } = {}) {
 export function restoreDecisions(index, saved) {
   const decisions = emptyDecisions(index.data);
   let dropped = 0;
-  for (const part of DECISION_PARTS) {
+  for (const part of [...DECISION_PARTS, ...OPTIONAL_PARTS]) {
     if (!plain(saved?.[part])) continue;
     for (const [key, v] of Object.entries(saved[part])) {
-      if (TYPES[part](v) && known(index, part, key, v)) decisions[part][key] = v;
+      if (TYPES[part](v) && known(index, part, key, v)) (decisions[part] ??= {})[key] = v;
       else dropped++;
     }
   }
@@ -155,6 +158,7 @@ export function decisionsToText(index, d) {
     const chosen = index.options.get(question.id + "." + picked(d, question.id));
     lines.push(`## ${i + 1} ${question.title}`,
       skipped(question, index, d) ? question.skip.text : chosen ? `決定: ${chosen.letter} ${chosen.option.name}` : "決定: なし（未決定）");
+    if (chosen && own(d.why, question.id)) lines.push("理由: " + d.why[question.id]);
     const out = entries.filter(e => own(d.no, e.key));
     if (out.length) lines.push("外した案: " + out.map(e => `${e.letter} ${e.option.name}`).join("、"));
     entries.filter(e => own(d.memo, e.key)).forEach(e => lines.push(`メモ（${e.letter} ${e.option.name}）: ${d.memo[e.key]}`));

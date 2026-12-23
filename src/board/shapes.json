@@ -1,7 +1,7 @@
 {
  "brief": { "view": "brief", "quote": "依頼した人の言葉", "quoteNote": "いつ、だれの言葉か", "wants": ["変えてほしいこと"], "keeps": ["守ること"] },
  "evidence": { "view": "facts", "facts": [{ "id": "E1", "kind": "said（本人の言葉）/ seen（画面や現場で見た）/ code（コードで確認）/ record（記録で確認）/ guess（推測）のどれか", "text": "事実を1文で", "source": "出どころ" }], "steps": [{ "name": "すること", "now": "3回" }], "unseen": ["見ていないこと、記録が無いこと"] },
- "context": { "view": "roles", "roles": [{ "name": "役割", "goal": "めざすこと", "fear": null, "duty": "引き受けること", "power": "決められること", "veto": "止める力" }], "missing": ["材料に無く、書けなかったこと"] },
+ "context": { "view": "roles", "roles": [{ "id": "R-1", "name": "役割", "goal": "めざすこと", "fear": null, "duty": "引き受けること", "power": "決められること", "veto": "止める力" }], "missing": ["材料に無く、書けなかったこと"] },
  "states": { "view": "states", "nodes": [{ "id": "wait", "label": "状態の名前", "col": 0, "row": 0, "kind": "start / mid / end / risk のどれか" }], "edges": [{ "from": "wait", "to": "done", "label": "きっかけ" }], "unexplained": ["説明できていない実例"], "workarounds": ["いまの回避策"] },
  "rules": { "view": "rules", "rules": [{ "when": "条件", "then": "すること", "see": "見る物", "lose": "失う物", "change": "条件を1つ変える", "guess": "予測", "actual": "実際", "hit": true }] },
  "cause": { "view": "markdown", "text": "## 症状\n\n## 原因の仮説（2つ以上）\n\n## 仮説を区別する観測" },
