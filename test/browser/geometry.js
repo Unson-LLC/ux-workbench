@@ -22,6 +22,7 @@ export const geometry = () => {
   const say = document.querySelector('#toast');
   if (seen(say)) { const t = box(say); if (t[0] < 0 || t[2] > innerWidth || t[3] > innerHeight) bad.push('知らせが画面の外');  if (t[3] - t[1] > 90) bad.push('知らせが縦に伸びている ' + (t[3] - t[1]));
     if (!stage && innerWidth > 760 && document.querySelector('#world').classList.contains('is-far')) document.querySelectorAll('.uxw-card').forEach(c => { if (hit(t, box(c))) bad.push('知らせがカードに重なる ' + c.dataset.art); }); }
+  document.querySelectorAll('.qh>span,.qh>button').forEach(e => { const r = document.createRange(); r.selectNodeContents(e); if (seen(e) && r.getBoundingClientRect().height > 30) bad.push('見出しの横が折れている ' + e.textContent); });
   document.querySelectorAll('.n-here strong,.n-top small').forEach(e => { if (seen(e) && e.getBoundingClientRect().height > 30) bad.push('いまここが折れている'); });
   const bar = [...document.querySelectorAll('#bar>*,#now>*')].filter(seen).map(e => [e.id || e.className, box(e)]);
   if (!stage) bar.forEach(([n, a], i) => bar.slice(i + 1).forEach(([m, b]) => { if (hit(a, b)) bad.push('帯が重なる ' + n + ' ' + m); }));

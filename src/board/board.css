@@ -202,8 +202,10 @@ dl.js{display:grid;grid-template-columns:minmax(80px,max-content) 1fr;gap:4px 14
 .file{display:grid;place-items:center;gap:8px;border:1.5px dashed #8b939b;border-radius:12px;padding:44px 12px;color:var(--sub)}fieldset{border:0;padding:0;margin:12px 0;display:flex;gap:18px;flex-wrap:wrap}legend{float:left;color:var(--sub);margin-right:14px}fieldset label{display:flex;gap:7px;align-items:center}fieldset input{accent-color:var(--ink)}.er{color:var(--ink);font-weight:600}.er:empty{display:none}#dlg .acts{justify-content:flex-end}
 #toast{position:fixed;z-index:50;left:20px;bottom:16px;width:max-content;background:var(--ink);color:#fff;border-radius:12px;padding:8px 8px 8px 18px;display:flex;align-items:center;gap:14px;max-width:calc(100vw - 28px);min-height:46px;box-shadow:0 16px 40px -16px rgba(0,0,0,.6)}#toast span{word-break:auto-phrase;text-wrap:balance}#toast button{border:0;border-radius:8px;background:#fff;color:var(--ink);height:34px;padding:0 13px;font-weight:600;white-space:nowrap}
 
+.qh>span,.qh>button{white-space:nowrap}
 @media(max-width:1180px) and (min-width:761px){#now{grid-template-columns:1fr 1.2fr 84px}.n-mine{display:none}.cols{grid-template-columns:1fr 320px}}
 @media(max-width:760px){
+ .qh{flex-wrap:wrap}.qh h3{flex:1 0 100%}
  body{display:block;height:auto;overflow:visible}html{height:auto;overflow:auto}body.is-open{overflow:hidden;height:100dvh}
  #view,#zoom,#b-add{display:none!important}#line{display:block;padding:4px 12px 90px}
  #bar{padding:8px 12px 0;flex-wrap:wrap}#bar #b-route{order:5;flex:1 1 100%;padding:0 11px}#bar button{height:44px}
