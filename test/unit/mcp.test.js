@@ -77,7 +77,7 @@ test("AIが入れた物は必ず仮説で、人の確認、決定、理由、答
   const forged = clone(d); forged.ledger.decisions.find(x => x.status === "dropped").approval = "本人の答え"; delete forged.choices; await refused("put_artifact", put(forged), /approval/);
   const { choices, ...rest } = d; const made = await tools.call("put_artifact", put(rest), "x"); assert.equal(made.error, undefined);
   const v = (await disk(dir)).artifacts.decisions.versions.at(-1); assert.deepEqual([v.v, v.state, v.by, v.verdict, v.content.choices], [2, "Hypothesis", { kind: "ai", name: "AI（x）" }, undefined, choices], "人の決定は、そのまま引き継ぐ");
-  assert.deepEqual(TOOLS.map(x => x.name), ["read_status", "read_artifact", "put_artifact", "ask_human", "open_screen"]);
+  assert.deepEqual(TOOLS.map(x => x.name), ["read_status", "read_artifact", "put_artifact", "ask_human", "draft_first_lap", "open_screen"]);
 });
 
 test("版の衝突、形の誤り、知らない項目は、何も書かずに断る。同時に書いても1つずつ", async t => {
@@ -92,7 +92,7 @@ test("版の衝突、形の誤り、知らない項目は、何も書かずに�
 test("案件フォルダの外を指すつなぎは、読みも書きもしない", async t => {
   const dir = await shop(t), out = await mkdtemp(join(tmpdir(), "uxw-out-")); t.after(() => rm(out, { recursive: true })); await writeFile(join(out, "secret.png"), "秘密"); await symlink(join(out, "secret.png"), join(dir, "assets/leak.png"));
   for (const [name, args] of [["read_status", {}], ["put_artifact", target()]]) assert.match((await createTools(dir).call(name, args, "x")).error, /外を指しています/);
-  assert.match((await createTools(join(out, "none")).call("read_status", {}, "x")).error, /init で置いて/); assert.match((await createTools(await legacyCase("examples/bike-shop")).call("read_status", {}, "x")).error, /upgrade/);
+  assert.match((await createTools(join(out, "none")).call("put_artifact", target(), "x")).error, /init で置いて/); assert.match((await createTools(await legacyCase("examples/bike-shop")).call("read_status", {}, "x")).error, /upgrade/);
 });
 
 test("MCP: 新旧の始め方に答え、標準出力には約束の文だけを出し、入力が閉じると終わる", async () => {
@@ -100,7 +100,7 @@ test("MCP: 新旧の始め方に答え、標準出力には約束の文だけを
   const say = createSession({ call: async (name, args, client) => ({ value: { name, client } }) }, { name: "ux-workbench", version: "0" }), ask = (method, params, id = 1) => say({ jsonrpc: "2.0", id, method, params });
   const found = (await ask("server/discover", meta())).result; assert.deepEqual([found.resultType, found.supportedVersions, found.cacheScope, typeof found.ttlMs], ["complete", ["2026-07-28"], "public", "number"]);
   assert.deepEqual((await ask("tools/list", meta("1900-01-01"))).error, { code: -32022, message: "Unsupported protocol version", data: { supported: ["2026-07-28"], requested: "1900-01-01" } });
-  const list = (await ask("tools/list", meta())).result; assert.equal(list.tools.length, 5); assert.equal(list.resultType, "complete"); assert.match((await ask("tools/call", { name: "read_status", ...meta() })).result.content[0].text, /Some Client!/);
+  const list = (await ask("tools/list", meta())).result; assert.equal(list.tools.length, 6); assert.equal(list.resultType, "complete"); assert.match((await ask("tools/call", { name: "read_status", ...meta() })).result.content[0].text, /Some Client!/);
   assert.equal((await ask("initialize", { protocolVersion: "2099-01-01" })).result.protocolVersion, "2025-11-25"); assert.equal((await ask("initialize", { protocolVersion: "2025-06-18", clientInfo: { name: "old" } })).result.protocolVersion, "2025-06-18");
   const old = (await ask("tools/call", { name: "read_status", arguments: {} })).result; assert.ok(!("resultType" in old)); assert.match(old.content[0].text, /old/); assert.equal((await ask("nope", {})).error.code, -32601); assert.equal((await ask("tools/call", { name: "nope" })).error.code, -32602); assert.equal(await say({ jsonrpc: "2.0", method: "notifications/initialized" }), null); assert.equal((await say([])).error.code, -32600);
   const dir = await blankCase(), run = spawn(process.execPath, [join(root, "bin/ux-workbench.js"), "mcp", dir]); let out = "", err = ""; run.stdout.on("data", d => { out += d; }); run.stderr.on("data", d => { err += d; });

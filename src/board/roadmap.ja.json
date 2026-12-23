@@ -12,7 +12,9 @@
     },
     { "id": "verify", "name": "確かめる", "line": "実物を使ってもらい、効いたかを見る", "keys": [ "issues", "task", "finding", "baseline", "outcome", "impact" ] }
   ],
+  "playbooks": { "first-lap": { "intent": "材料1つから、案を1つ選んで1枚にするまで", "goals": [ "brief", "evidence", "surface", "target", "decisions" ], "lap": true, "next": "redesign" } },
   "routes": {
+    "first-lap": "まず1周",
     "discover": "課題を探る",
     "new-service": "新しい仕事を設計する",
     "extend": "機能を足す",

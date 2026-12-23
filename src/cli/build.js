@@ -9,7 +9,7 @@ const source = new URL("../", import.meta.url);
 const read = path => readFile(new URL(path, source), "utf8");
 // 依存される側から順に並べる。0.1 の形の案件（uxw.case/1）は engine、いまの形（uxw.case/2）は board で開く
 const ENGINE = ["engine/model.js", "engine/layout.js", "engine/adapters.js", "engine/engine.js"];
-const BOARD = ["engine/model.js", "engine/adapters.js", "board/plan.js", "board/checks.js", "board/work.js", "board/views.js", "board/options.js", "board/road.js", "board/store.js", "board/app.js"];
+const BOARD = ["engine/model.js", "engine/adapters.js", "board/plan.js", "board/checks.js", "board/work.js", "board/views.js", "board/options.js", "board/lap.js", "board/road.js", "board/store.js", "board/app.js"];
 
 /** 道具のモジュールを1つのスクリプトにつなぐ。import は1行、export は宣言の前だけ、という約束で書いてある。 */
 export async function bundleEngine(version, kind = "engine") {

@@ -14,7 +14,7 @@ export async function initCase(dir, { title, routes } = {}) {
   if (routes && !title) throw new Error("--route は --title と一緒に使ってください");
   if (title !== undefined && (!title.trim() || title.length > 40)) throw new Error("--title は、40文字までにしてください");
   await mkdir(dir, { recursive: true });
-  if ((await readdir(dir)).length) throw new Error(`${dir} は空ではありません。新しいフォルダを指定してください`);
+  if ((await readdir(dir)).some(n => !n.startsWith(".uxw-"))) throw new Error(`${dir} は空ではありません。新しいフォルダを指定してください`);
   const id = basename(resolve(dir)).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^[^a-z]+|-+$/g, "").slice(0, 40) || "my-case", file = join(dir, "case.json");
   if (title) {
     await mkdir(join(dir, "assets"));

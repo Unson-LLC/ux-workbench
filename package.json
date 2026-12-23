@@ -33,7 +33,7 @@
     "test": "npm run test:unit && npm run test:browser",
     "test:unit": "node --test test/unit/*.test.js",
     "test:browser": "playwright test",
-    "check:examples": "node bin/ux-workbench.js check examples/bike-shop && node bin/ux-workbench.js check examples/library-desk && node bin/ux-workbench.js check templates/basic",
+    "check:examples": "node bin/ux-workbench.js check examples/pickup-change && node bin/ux-workbench.js check examples/bike-shop && node bin/ux-workbench.js check examples/library-desk && node bin/ux-workbench.js check templates/basic",
     "check:package": "node scripts/check-package.js",
     "check:private": "node scripts/check-private.js",
     "example": "node bin/ux-workbench.js serve examples/bike-shop",

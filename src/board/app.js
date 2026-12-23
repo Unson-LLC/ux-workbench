@@ -3,6 +3,7 @@ import { readStack, review, impactOf, latest, clone, judge, keepAsIs, reviseDeci
 import { esc, drawContent, drawMicro } from "./views.js";
 import { createOptions } from "./options.js";
 import { roadView } from "./road.js";
+import { LAP_ITEM, LAP_QUESTION, connectView, lapAsks, lapOf, lapPick, lapStep, lapView, sheetOf, sheetText } from "./lap.js";
 import { storeAdapter } from "./store.js";
 import { hostAdapter, createSaver } from "../engine/adapters.js";
 import { factState, picked, skipped } from "../engine/model.js";
@@ -24,6 +25,8 @@ function start() {
   // 画面案があるときは、選ぶ所であることを名前に出す
   const n = k => k === "decisions" && bundled.board ? "画面案と決定" : defined.name(k), S = { ...defined, name: n };
   let c = clone(bundled), r = null, open = null, tab = null, shown = null, versus = null, impact = null, fresh = new Set(), base = bundled, map = false, phase = null, item = null, cam = { x: 0, y: 0, z: .2 }, L = null, undo = [], optionsOf = null;
+  // まず1周。lap は1周の画面を出しているか、lapAt は人が見たい段、link は AI とのつながり
+  let lap = !!S.lap && c.routes.length === 1 && c.routes[0] === S.lap, lapAt = null, link = null, aiTab = null;
 
   /* ───── 画像。同じ画像を何度も書かないよう、番地に替える ───── */
   const urls = new Map(), wides = new Set(), drafts = new Map();
@@ -42,7 +45,7 @@ function start() {
 
   /* ───── 保存。単体ではこのブラウザに、埋め込まれたら埋め込み先に残す。残すのは、組み立てた案件からの違いだけ ───── */
   const framed = window.parent !== window;
-  const adapter = framed ? hostAdapter(bundled, { self: window, parent: window.parent, onChange: () => { if (drawnOnce) draw(); }, onCase: takeCase, maxBytes: MAX_WORK_BYTES }) : storeAdapter(bundled);
+  const adapter = framed ? hostAdapter(bundled, { self: window, parent: window.parent, onChange: () => { if (drawnOnce) draw(); }, onCase: takeCase, onLink: next => { link = next; if (drawnOnce) { now(); if (popName === "ai") $("#pop").innerHTML = aiPop(); if (lap && !busy()) road(); } }, maxBytes: MAX_WORK_BYTES }) : storeAdapter(bundled);
   let ready = false, sent = null, waiting = null, saving = null, notice = "", leftOver = null, drawnOnce = false;
   const locked = () => !ready || adapter.readOnly;
   const saver = createSaver(adapter, () => { settle(true); sent = clone(c); return workOf(base, c); }, next => { saving = next; showStatus(); });
@@ -185,13 +188,18 @@ function start() {
     [...r.needed].forEach(k => { const s = r.info[k].cur ? r.info[k].state : "None"; by[s] = (by[s] ?? 0) + 1; });
     $("#now").innerHTML = Object.keys(w).filter(s => by[s]).map(s => `<span><i class="mk s-${s}" aria-hidden="true"></i>${w[s]}<b>${by[s]}</b></span>`).join("");
     const gaps = usedGaps().length, g = $("#b-gaps"); g.innerHTML = `見落とし<b>${gaps}</b>`; g.hidden = !gaps;
-    $$("[data-view]").forEach(b => b.setAttribute("aria-pressed", String((b.dataset.view === "map") === map)));
+    const at = map ? "map" : lap ? "lap" : "road", only = lap && !lapPick(c);
+    $$("[data-view]").forEach(b => { b.setAttribute("aria-pressed", String(b.dataset.view === at)); if (b.dataset.view === "lap") b.hidden = !lapOf(c); });
+    // 1周の途中では、まだ要らない見方と進め方を出さない
+    $("#b-view").hidden = only; $("#b-route").hidden = only; g.hidden ||= lap;
+    const ai = $("#b-ai"); ai.hidden = !link?.tools?.length || only && !lapOf(c); ai.innerHTML = `<i class="${link?.ai ? "is-on" : ""}"></i>${link?.ai ? esc(link.ai.client || "AI") : "AIをつなぐ"}`;
     document.body.classList.toggle("is-map", map);
   }
 
   /* ───── 道のり ───── */
   const calm = html => html.replace(/ data-(at|do|v|real|act)="[^"]*"/g, "");   // 縮めて見せる物は、押せない
   function road() {
+    if (lap) return drawLap();
     const el = $("#road"), from = document.activeElement?.dataset?.draft, sel = from && [document.activeElement.selectionStart, document.activeElement.selectionEnd], top = $(".dc", el)?.scrollTop ?? 0;
     const plain = { ...ctx(true), gaps: () => [], story: () => null, questions: () => null, asset: name => S.samples.assets[name] ?? null, wide: () => false };
     el.innerHTML = roadView({
@@ -204,18 +212,33 @@ function start() {
     if ($(".dc", el)) $(".dc", el).scrollTop = top;
     lock(el);
   }
+  /** まず1周の画面。 */
+  function drawLap({ top = false } = {}) {
+    const el = $("#road"), from = document.activeElement, draft = from?.dataset?.draft, sel = draft && [from.selectionStart, from.selectionEnd]; if (open) return;
+    const pad = narrow() ? 24 : innerWidth <= 1180 ? 40 : 80, step = lapStep(c, lapAt);
+    el.innerHTML = lapView({ S, c, step, drafts, link, aiTab, live: adapter.live === true, locked: locked(), small: narrow(), width: Math.min(1320, innerWidth - pad), home: link?.home === true, asset: name => urls.get(name) ?? null, screen: (id, scale) => options.live(id, scale) });
+    if ($("[data-live]", el)) options.paint(el);
+    const back = draft && $(`[data-draft="${CSS.escape(draft)}"]`, el); if (back) { back.focus({ preventScroll: true }); back.setSelectionRange(...sel); }
+    if (top) { el.scrollTop = 0; if (narrow()) scrollTo(0, 0); $("h1", el)?.focus({ preventScroll: true }); }
+    tick(); lock(el);
+  }
+  function goLap(step) { lap = true; map = false; lapAt = step; now(); drawLap({ top: true }); place(); }
+  /** 待っている間、何分たったかを出す。 */
+  function tick() { $$("[data-since]").forEach(e => { const s = Math.max(0, Math.round((Date.now() - +e.dataset.since) / 1000)); e.textContent = `${Math.floor(s / 60)}分${String(s % 60).padStart(2, "0")}秒たった`; }); }
+  setInterval(tick, 1000);
+  const aiPop = () => `<h2>AIとつなぐ</h2>${connectView(link, aiTab)}`;
   /** 段階を開く、閉じる。項目を開く、閉じる。 */
   function goPhase(id) { phase = phase === id ? null : id; item = null; road(); $(`[data-phase="${id}"]`)?.focus({ preventScroll: true }); reveal(phase && `[data-phase="${id}"]`); place(); }
   function goItem(k) {
-    const back = item; map = false; closePop(); item = k || null; if (k) phase = S.phases[S.phaseOf(k)].id;
+    const back = item; map = false; lap = false; closePop(); item = k || null; if (k) phase = S.phases[S.phaseOf(k)].id;
     if (k && !r.needed.has(k)) return openArtifact(k);
     now(); road(); if (k) $(".dt")?.focus({ preventScroll: true }); else $(`[data-item="${back}"]`)?.focus({ preventScroll: true });
     if (!narrow()) reveal(k ? ".pn" : null); else if (!k) reveal(`[data-item="${back}"]`); place();
   }
   const reveal = at => { const e = at && $(at, $("#road")); if (e) e.scrollIntoView({ block: "nearest", behavior: "instant" }); };
   /** 開いている場所を、番地に残す。読み直しても、AIが渡したURLからも、同じ所が開く。 */
-  function place() { const hash = item ? "#item=" + item : phase ? "#phase=" + phase : ""; if (framed) adapter.place?.(hash); else history.replaceState(null, "", hash || location.pathname + location.search); }
-  function fromHash() { const [, kind, id] = /^#(item|phase)=([\w-]+)$/.exec(location.hash) ?? []; if (kind === "item" && S.keys.includes(id) && r.needed.has(id)) { item = id; phase = S.phases[S.phaseOf(id)].id; } else if (kind === "phase" && S.phases.some(p => p.id === id)) { phase = id; item = null; } }
+  function place() { const hash = lap && lapAt ? "#lap=" + lapAt : item ? "#item=" + item : phase ? "#phase=" + phase : ""; if (framed) adapter.place?.(hash); else history.replaceState(null, "", hash || location.pathname + location.search); }
+  function fromHash() { const [, kind, id] = /^#(item|phase|lap)=([\w-]+)$/.exec(location.hash) ?? []; if (kind === "lap" && lapOf(c)) { lap = true; lapAt = id; } else if (kind === "item" && S.keys.includes(id) && r.needed.has(id)) { lap = false; item = id; phase = S.phases[S.phaseOf(id)].id; } else if (kind === "phase" && S.phases.some(p => p.id === id)) { lap = false; phase = id; item = null; } }
 
   /* ───── 盤面 ───── */
   const byline = i => i.cur ? `第${i.cur.v}版・${i.cur.by.kind === "ai" ? "AI" : i.cur.by.kind === "human" ? "人" : "道具"}` : S.made(i.key) ? "" : "人が渡す";
@@ -335,6 +358,7 @@ function start() {
     if (narrow()) hush();
     popName = name; const el = $("#pop"); el.hidden = false; el.className = "p-" + name;
     if (name === "gaps") el.innerHTML = gapsPop();
+    if (name === "ai") el.innerHTML = aiPop();
     if (name === "route") el.innerHTML = `<h2>どこまで進めるか</h2><div class="rt">${Object.keys(stack.playbooks).map(k => `<label><input type="checkbox" data-route="${k}" ${c.routes.includes(k) ? "checked" : ""}><span>${esc(S.route(k))}</span></label>`).join("")}</div>${Object.entries(c.extra).filter(([, v]) => v.length).map(([k, v]) => `<p class="na">足した順番：「${esc(n(k))}」の前に「${esc(v.map(n).join("・"))}」。${esc(c.extraReason ?? "")}</p>`).join("")}<p class="na">UX Stack ${esc(S.version)}</p>`;
     if (name === "case") el.innerHTML = `<h2>${esc(c.title)}</h2><p class="na">${esc(adapter.kind === "host" ? `変更は、${adapter.keeper}に残る` : adapter.status().label)}</p>${undo.length ? `<button data-do="undo">元に戻す：${esc(undo.at(-1).what)}</button>` : ""}<button data-do="edit-new">成果物を手で入れる</button>${adapter.live ? "" : '<button data-do="export">変更を書き出す</button><button data-do="import">変更を読み戻す</button><button data-do="reset">この案件を最初に戻す</button>'}`;
     lock(el); el.tabIndex = -1; el.focus({ preventScroll: true });
@@ -459,6 +483,16 @@ function start() {
     proved: () => verdict("proved"), read: () => verdict("read"), wrong: () => verdict("wrong"),
     asis: () => { const k = here(); change(`「${n(k)}」は、このまま使えるとした`, () => keepAsIs(c, k), { stay: true }); },
     edit: () => editDialog(open), hand: () => handDialog(here() ?? undefined),
+    cp: async t => { t.textContent = await copyText($("#" + t.dataset.v).textContent) ? "写した" : "選んで写してください"; },
+    "lap-copy": async t => { t.textContent = await copyText(sheetText(sheetOf(S, c))) ? "写した" : "写せませんでした"; },
+    "lap-file": () => adapter.go("file"),
+    "lap-answer": () => {
+      const got = lapAsks(c).map(a => [a, drafts.get(`${LAP_ITEM}/${a.id}`)?.trim()]).filter(([a, v]) => v && v !== a.answer?.text);
+      got.forEach(([a]) => drafts.delete(`${LAP_ITEM}/${a.id}`)); lapAt = "pick";
+      if (got.length) change(`${got.length}つの問いに答えた`, () => got.forEach(([a, v]) => answerAsk(S, c, LAP_ITEM, a.id, v, me())), { stay: true, late: true });
+      hush(); goLap("pick");
+    },
+    "lap-pick": t => { const v = t.dataset.v, go = () => { hush(); goLap("sheet"); }; if (lapPick(c) === v) return go(); pickDialog(LAP_QUESTION, v, () => { lapAt = "sheet"; change("案を選んだ", () => reviseDecisions(S, c, pickOption(LAP_QUESTION, v), me()), { stay: true }); go(); }); },
     say: async t => { t.textContent = await copyText($("#say").textContent) ? "写した" : "写せませんでした"; },
     answer: () => sendAnswers((k, id, text) => answerAsk(S, c, k, id, text, me())), fill: fillHoles,
     "edit-new": () => { closePop(); editDialog(r.steps.find(s => !latest(c, s.key))?.key ?? r.next?.key ?? S.keys[0], "paste"); },
@@ -523,10 +557,14 @@ function start() {
     const d = t.dataset;
     if (d.do) return locked() && EDITS.includes(d.do) ? undefined : ACT[d.do]?.(t);
     if (d.gap) { const [k, x] = d.gap.split(":"), g = r.info[k].gaps[+x]; return openArtifact(k, g.at); }
+    if (d.lap) return goLap(d.lap);
+    if (d.ai) { aiTab = d.ai; if (t.closest("#pop")) $("#pop").innerHTML = aiPop(); else road(); return; }
+    if (d.goHome !== undefined) return adapter.go("home");
+    if (d.deep) { const next = stack.playbooks[S.lap].next, k = d.deep; if (locked()) return; if (!c.routes.includes(next)) change("続きを深める", () => { c.routes = [...c.routes, next]; }, { stay: true }); goItem(k); $("#road").scrollTop = 0; return; }
     if (d.phase) return goPhase(d.phase);
     if (d.item !== undefined) return goItem(d.item);
     if (d.fill) { drafts.set(d.fill, drafts.get(d.fill) === d.v ? "" : d.v); return road(); }
-    if (d.view) { map = d.view === "map"; impact = null; draw(); if (map) fitAll(); return; }
+    if (d.view) { if (d.view === "lap") return goLap(null); map = d.view === "map"; if (!map) lap = false; impact = null; draw(); if (map) fitAll(); place(); return; }
     if (d.open) return openArtifact(d.open);
     if (d.pop) return pop(d.pop);
     if (d.z !== undefined) { const b = V.getBoundingClientRect(); return +d.z ? zoomAt(cam.z * (+d.z > 0 ? 1.35 : 1 / 1.35), b.width / 2, b.height / 2) : fitAll(true); }
@@ -558,11 +596,11 @@ function start() {
   });
 
   // 見るだけのとき、つながるまでの間は、変える操作を止める
-  const EDITS = ["asis", "ok", "ng", "edit", "memo", "pick", "scope", "out", "counts", "later", "approve", "omemo", "owhy", "oask", "fact", "import", "reset", "undo", "proved", "read", "wrong", "edit-ok", "hand-ok", "import-ok", "answer", "fill", "edit-new"];
+  const EDITS = ["asis", "ok", "ng", "edit", "memo", "pick", "scope", "out", "counts", "later", "approve", "omemo", "owhy", "oask", "fact", "import", "reset", "undo", "proved", "read", "wrong", "edit-ok", "hand-ok", "import-ok", "answer", "fill", "edit-new", "lap-answer", "lap-pick"];
   function lock(root = document) { if (!locked()) return; $$("[data-do]", root).forEach(b => { if (EDITS.includes(b.dataset.do)) b.disabled = true; }); $$("[data-route],[data-real],[data-hand=in],[data-fill],[data-draft]", root).forEach(b => { b.disabled = true; }); }
   function draw() { bar(); now(); road(); board(); line(); stage(); apply(); const el = $("#toast"); if (impact) { clearTimeout(toastTimer); const l = impact.list.filter(x => !x.already); el.innerHTML = `<span>「${esc(n(impact.key))}」を変えると、${l.length ? counted(l.map(x => x.key)).text + "が古くなる" : "新しく古くなる物は無い"}</span><button data-do="impact-close">見るのをやめる</button>`; el.hidden = false; } else if ($("[data-do=impact-close]", el)) el.hidden = true; showStatus(); }
   let wasNarrow = narrow();
-  addEventListener("resize", () => { if (!narrow()) fitAll(); if (open && (wasNarrow !== narrow() || !narrow())) stage(); if (wasNarrow !== narrow()) road(); wasNarrow = narrow(); });
+  addEventListener("resize", () => { if (!narrow()) fitAll(); if (open && (wasNarrow !== narrow() || !narrow())) stage(); if (wasNarrow !== narrow() || lap) road(); wasNarrow = narrow(); });
   async function begin() { recompute(); fromHash(); drawnOnce = true; draw(); fitAll(); document.documentElement.dataset.ready = "1"; }
   const loading = adapter.load().then(async saved => {
     await measured;

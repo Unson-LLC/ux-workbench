@@ -36,7 +36,7 @@ export function localAdapter(data, getStorage) {
  * 埋め込み先への保存。親とのやり取りは、最初の1往復だけ window で行い、以後は渡された port だけを使う。
  * onChange は、つながり方が変わったときに呼ばれる。
  */
-export function hostAdapter(data, { self, parent, onChange = () => {}, onCase = null, timeout = REPLY_TIMEOUT, maxBytes = MAX_DECISIONS_BYTES }) {
+export function hostAdapter(data, { self, parent, onChange = () => {}, onCase = null, onLink = () => {}, timeout = REPLY_TIMEOUT, maxBytes = MAX_DECISIONS_BYTES }) {
   let port = null, revision = null, readOnly = true, user = "", stopped = null, count = 0, hostStatus = false, live = false, keeper = "埋め込み先";
   const waiting = new Map();
   let label = "埋め込み先の返事を待っています", connected = false;
@@ -60,7 +60,8 @@ export function hostAdapter(data, { self, parent, onChange = () => {}, onCase = 
       // 案件の側が変わった。保存していない変更は、受け取った側で載せ替えて、もう一度送る
       revision = message.revision ?? null;
       onCase(message.case, { assets: message.assets });
-    } else if (message.type === "uxw.error") {
+    } else if (message.type === "uxw.link" && live) onLink(message);
+    else if (message.type === "uxw.error") {
       const code = ["conflict", "forbidden", "invalid", "unavailable"].includes(message.code) ? message.code : "unavailable";
       if (code === "conflict" && live) return settle(message.requestId, { ok: true, revision });
       if (code === "conflict" && waiting.has(message.requestId)) stopped = "conflict";
@@ -104,6 +105,8 @@ export function hostAdapter(data, { self, parent, onChange = () => {}, onCase = 
     get keeper() { return keeper; },
     /** 開いている場所を知らせる。案件の側が画面を読み直しても、同じ所に戻れる。 */
     place(hash) { if (live) port.postMessage({ type: "uxw.place", hash }); },
+    /** 外側のページに頼む。home は入口へ戻る、file はこの案件を1つのファイルで受け取る。 */
+    go(to) { if (live) port.postMessage({ type: "uxw.go", to }); },
     load: () => loaded,
     save(decisions) {
       if (!port) return Promise.resolve({ ok: false, code: "unavailable", message: label });

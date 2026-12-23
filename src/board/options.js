@@ -92,7 +92,7 @@ export function createOptions({ screen, current }) {
     return `<div class="qh"><h3>${esc(board.result.title)}</h3><span class="${left ? "" : "is-go"}">${left ? `残り${left}` : "すべて決定"}</span></div>${frames}${bad.length ? `<ul class="clash">${bad.map(x => `<li>${esc(x)}</li>`).join("")}</ul>` : '<p class="nt">決めたことどうしの食い違いは無い</p>'}`;
   }
   return {
-    reset: () => views.clear(), question, scopeList, factList, shape, paint, act,
+    reset: () => views.clear(), live, question, scopeList, factList, shape, paint, act,
     brief: (board, d) => `<ol class="picks">${board.questions.map(q => { const o = q.options.find(x => x.id === picked(d, q.id)); return `<li class="${o ? "" : "is-open"}"><small>${esc(q.title)}</small><b>${o ? esc(o.name) : "まだ決めていない"}</b></li>`; }).join("")}</ol>`
   };
 }

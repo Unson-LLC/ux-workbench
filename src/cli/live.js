@@ -1,8 +1,8 @@
 // 手元で開いたときの外側のページ。中の枠とは埋め込みの約束（docs/embedding.md）で話し、案件フォルダとの受け渡しを受け持つ。
 import { storeAdapter } from "../board/store.js";
 
-const { token, id } = JSON.parse(document.querySelector("#config").textContent), frame = document.querySelector("iframe"), bar = document.querySelector("#bar");
-let now = null, port = null, place = location.hash, turn = Promise.resolve(), count = 0;
+const { token, id, home, sample, connect } = JSON.parse(document.querySelector("#config").textContent), frame = document.querySelector("iframe"), bar = document.querySelector("#bar");
+let now = null, port = null, link = null, place = location.hash, turn = Promise.resolve(), count = 0;
 
 const api = (path, body) => fetch(path, { method: body ? "POST" : "GET", headers: { "x-uxw-token": token, ...(body ? { "content-type": "application/json" } : {}) }, ...(body ? { body: JSON.stringify(body) } : {}) });
 function say(text, buttons = []) {
@@ -17,11 +17,20 @@ async function open() { now = await load(); port = null; document.title = `${now
 addEventListener("message", e => {
   if (e.source !== frame.contentWindow || e.data?.type !== "uxw.ready" || e.data.protocol !== 1 || port) return;
   const c = new MessageChannel(); port = c.port1; port.onmessage = ({ data }) => receive(data);
-  frame.contentWindow.postMessage({ type: "uxw.init", protocol: 1, caseId: now.case.id, caseVersion: now.case.version, decisions: null, revision: now.revision, readOnly: false, live: true, keeper: "案件フォルダ" }, "*", [c.port2]);
-  port.postMessage({ type: "uxw.case", case: now.case, revision: now.revision });
+  frame.contentWindow.postMessage({ type: "uxw.init", protocol: 1, caseId: now.case.id, caseVersion: now.case.version, decisions: null, revision: now.revision, readOnly: false, live: true, keeper: sample ? "見本の写し" : "案件フォルダ" }, "*", [c.port2]);
+  port.postMessage({ type: "uxw.case", case: now.case, revision: now.revision }); tell();
 });
+/** AIとのつながりを、中の画面へ。見本では、つなぎ方を出さない。 */
+const tell = () => port?.postMessage({ type: "uxw.link", ...(sample ? {} : connect), home: !!home && !sample, ai: link });
+/** 案件を、触れる1つのHTMLとして受け取る。 */
+async function take() {
+  const r = await fetch("/case"); if (!r.ok) return say("ファイルにできませんでした。");
+  const a = document.createElement("a"), url = URL.createObjectURL(await r.blob()); a.href = url; a.download = `${now.case.title.replace(/[\\/:*?"<>|]/g, " ")}.html`; a.click(); setTimeout(() => URL.revokeObjectURL(url), 5000);
+}
+document.querySelector("#sample")?.querySelector("button").addEventListener("click", () => { location.href = home; });
 function receive(m) {
-  if (m?.type === "uxw.place" && /^(#(item|phase)=[\w-]+)?$/.test(m.hash)) { place = m.hash; history.replaceState(null, "", place || "/"); }
+  if (m?.type === "uxw.place" && /^(#(item|phase|lap)=[\w-]+)?$/.test(m.hash)) { place = m.hash; history.replaceState(null, "", place || "/"); }
+  if (m?.type === "uxw.go") { if (m.to === "home" && home) location.href = home; if (m.to === "file") take(); return; }
   if (m?.type !== "uxw.save") return;
   const to = port, answer = v => to.postMessage({ requestId: m.requestId, ...v });
   queue(async () => {
@@ -40,6 +49,7 @@ function listen() {
     const m = JSON.parse(data);
     if (m.error) return told("案件の書き方に誤りがあります。直るまで、前の中身を出しています。\n" + m.error);
     if (trouble) told("");
+    if (JSON.stringify(m.ai) !== JSON.stringify(link)) { link = m.ai; tell(); }
     if (m.frame !== now.frame) return open();
     if (m.revision === now.revision && m.assets === now.assets) return;
     const images = m.assets !== now.assets; now = await load();
