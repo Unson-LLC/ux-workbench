@@ -5,14 +5,16 @@ import { STEPS, lapAsks, lapOf, lapPick, lapStep, sheetOf, thinOf } from "../boa
 
 export const GETS = "見落としに1つ気づく、触れる案を2〜3個比べて1つ選ぶ、開発や同僚に渡せる1枚が手に入る";
 const settled = v => ["Verified", "Valid"].includes(v?.state) && !v.rejected, quoted = l => l.map(x => `「${x}」`).join("");
+/** 案を決めたことは、確かめたことではない。 */
+const sureWord = k => k === "decisions" ? "決定ずみ" : "確認済み";
 const nameIn = (S, c) => k => k === "decisions" && c?.board ? "画面案と決定" : S.name(k);
 
 /** 6段階を1行で。使う段階だけに、仮説、確かめた物、まだ無い物の数を付ける。 */
 function roadLine(S, c, r) {
   const road = r ? roadOf(S, r) : [];
   return S.phases.map((p, i) => {
-    const own = road.find(x => x.id === p.id), n = { 確認済み: 0, 仮説: 0, まだ: 0 }; if (!r) return `${i + 1} ${p.name}`; if (!own) return `${i + 1} ${p.name}（要るときに足す）`;
-    own.keys.forEach(k => { const v = latest(c, k); n[!v || (r.info[k].undecided ?? 0) ? "まだ" : settled(v) && r.info[k].state !== "Stale" ? "確認済み" : "仮説"]++; });
+    const own = road.find(x => x.id === p.id), n = { 確認済み: 0, 決定ずみ: 0, 仮説: 0, まだ: 0 }; if (!r) return `${i + 1} ${p.name}`; if (!own) return `${i + 1} ${p.name}（要るときに足す）`;
+    own.keys.forEach(k => { const v = latest(c, k); n[!v || (r.info[k].undecided ?? 0) ? "まだ" : settled(v) && r.info[k].state !== "Stale" ? sureWord(k) : "仮説"]++; });
     return `${i + 1} ${p.name}（${Object.entries(n).filter(x => x[1]).map(([w, x]) => `${w}${x}`).join("・")}）`;
   }).join(" → ");
 }
@@ -42,19 +44,19 @@ function phaseStart(S, c, r) {
 function phaseEnd(S, c, r, phase) {
   const n = nameIn(S, c), p = roadOf(S, r).find(x => x.id === phase); if (!p) return "";
   const made = p.keys.filter(k => latest(c, k)), sure = made.filter(k => settled(latest(c, k)) && r.info[k].state !== "Stale"), guess = made.filter(k => !sure.includes(k)), human = humanLine(S, c, r);
-  return `${p.no}段目「${p.name}」でできた物: ${quoted(made.map(n)) || "まだ無い"}。\nまだ仮説: ${quoted(guess.map(n)) || "無い"}${sure.length ? `。確認済み: ${quoted(sure.map(n))}` : ""}。\n次: ${human ? `あなたが、画面で${human}` : r.next ? `AIが「${n(r.next.key)}」を進める` : "この進め方でやることは終わり"}。`;
+  return `${p.no}段目「${p.name}」でできた物: ${quoted(made.map(n)) || "まだ無い"}。\nまだ仮説: ${quoted(guess.map(n)) || "無い"}${["確認済み", "決定ずみ"].map(w => [w, sure.filter(k => sureWord(k) === w)]).filter(x => x[1].length).map(([w, l]) => `。${w}: ${quoted(l.map(n))}`).join("")}。\n次: ${human ? `あなたが、画面で${human}` : r.next ? `AIが「${n(r.next.key)}」を進める` : "この進め方でやることは終わり"}。`;
 }
 
 /** read_status に載せる案内。first は会話の最初（始める前か、再開）、start は作業の前、end は人へ渡すとき。 */
 export function sayStatus(S, c) {
-  if (!c) return { first: intro(S, null) };
+  if (!c) return { first: intro(S, null), start: lapStart(S) };
   if (S.lap && c.routes.length === 1 && c.routes[0] === S.lap) {
     if (!lapOf(c)) return { first: intro(S, c), ...(latest(c, "brief") ? { start: lapStart(S) } : {}) };
     const step = lapStep(c);
     return { first: `続きから。いま: ${lapWhere(step)}。\n道のり: ${roadLine(S, c, full(S, c))}。`, end: lapEnd(S, c) };
   }
   const r = review(S, c), at = roadOf(S, r).find(p => p.state === "now"), begun = Object.keys(c.artifacts).length > 0, human = r.next?.who === "human", goal = c.routes.map(S.route).join(" ＋ ");
-  return { first: `${begun ? "続きから。" : `できること: 「${goal}」を、6段階の道のりに沿って進める。AIが下書きを作り（どれも仮説）、あなたは画面で答え、確かめ、選ぶ。\n`}道のり: ${roadLine(S, c, r)}。\n${at ? `いま${at.no}段目「${at.name}」。` : "全部終わっている。"}`, ...(human ? { end: phaseEnd(S, c, r, at.id) } : at ? { start: phaseStart(S, c, r) } : {}) };
+  return { first: `${begun ? "続きから。" : `できること: 「${goal}」を、6段階の道のりに沿って進める。AIが下書きを作り（どれも仮説）、あなたは画面で答え、確かめ、選ぶ。\n`}道のり: ${roadLine(S, c, r)}。${at ? "" : "\n全部終わっている。"}`, ...(human ? { end: phaseEnd(S, c, r, at.id) } : at ? { start: phaseStart(S, c, r) } : {}) };
 }
 /** まず1周の、下書きの後と、選んだ後。 */
 export function lapEnd(S, c) {
@@ -69,5 +71,5 @@ export function lapEnd(S, c) {
 export function sayAfter(S, c, key) {
   const r = review(S, c), id = S.phases[S.phaseOf(key)].id, at = roadOf(S, r).find(p => p.state === "now");
   if (r.next?.who === "ai" && at?.id === id) return undefined;
-  return { end: phaseEnd(S, c, r, id), ...(r.next?.who === "ai" ? { start: phaseStart(S, c, r) } : {}) };
+  return [phaseEnd(S, c, r, id), r.next?.who === "ai" ? phaseStart(S, c, r) : ""].filter(Boolean).join("\n\n");
 }

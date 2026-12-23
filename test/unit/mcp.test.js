@@ -105,7 +105,7 @@ test("MCP: 新旧の始め方に答え、標準出力には約束の文だけを
   const old = (await ask("tools/call", { name: "read_status", arguments: {} })).result; assert.ok(!("resultType" in old)); assert.match(old.content[0].text, /old/); assert.equal((await ask("nope", {})).error.code, -32601); assert.equal((await ask("tools/call", { name: "nope" })).error.code, -32602); assert.equal(await say({ jsonrpc: "2.0", method: "notifications/initialized" }), null); assert.equal((await say([])).error.code, -32600);
   const dir = await blankCase(), run = spawn(process.execPath, [join(root, "bin/ux-workbench.js"), "mcp", dir]); let out = "", err = ""; run.stdout.on("data", d => { out += d; }); run.stderr.on("data", d => { err += d; });
   run.stdin.end(["{", JSON.stringify({ jsonrpc: "2.0", id: "a", method: "tools/call", params: { name: "open_screen", arguments: {} } }), JSON.stringify({ jsonrpc: "2.0", id: "b", method: "ping" })].join("\n") + "\n");
-  assert.equal(await new Promise(done => run.on("close", done)), 0); const lines = out.trim().split("\n").map(l => JSON.parse(l)); assert.deepEqual(lines.map(l => l.id), [null, "a", "b"]); assert.match(lines[1].result.content[0].text, /http:\/\/127\.0\.0\.1:\d+\//); assert.equal(err, "");
+  assert.equal(await new Promise(done => run.on("close", done)), 0); const lines = out.trim().split("\n").map(l => JSON.parse(l)); assert.deepEqual(lines.map(l => l.id), [null, "a", "b"]); assert.match(lines[1].result.content.at(-1).text, /http:\/\/127\.0\.0\.1:\d+\//); assert.equal(err, "");
 });
 
 test("serve の書き込み口: 合い言葉、送り元、名前のどれが違っても断る", async t => {

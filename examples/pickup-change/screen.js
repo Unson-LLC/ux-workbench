@@ -56,7 +56,7 @@ UXWorkbench.defineScreen({
     if (!screens) return `<main class="body"><p class="sub">${view.kind === "base" ? "いまの画面は、項目「いまの画面」にある" : "案を選ぶと、ここに出る"}</p></main>`;
     const { put, at } = view.state, box = document.createElement("template");
     box.innerHTML = screens[at].html;
-    const all = [...box.content.querySelectorAll("*")], has = name => name.split(" ").every(x => { const [k, v] = x.split("="); return v === undefined ? filled(put[k]) : String(put[k]) === v; });
+    const all = [...box.content.querySelectorAll("*")], has = name => name.includes("=") ? String(put[name.slice(0, name.indexOf("="))]) === name.slice(name.indexOf("=") + 1) : name.split(/[\s,]+/).filter(Boolean).every(k => filled(put[k]));
     all.forEach((el, i) => {
       const { set, go, need, show, value } = el.dataset;
       if (show !== undefined && !has(show)) return el.remove();

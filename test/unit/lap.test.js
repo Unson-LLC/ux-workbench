@@ -29,7 +29,7 @@ test("材料1つと1文から案件を置く。足りなければ置かない", 
 });
 
 test("AIが読む物は1回で足り、下書きは全部が仮説として入る", async t => {
-  const { dir, ai, disk } = await lap(t), { value: { lap: l } } = await ai("read_status"); assert.equal(l.turn, "AI"); assert.match(l.material.text, /電話だけ/); assert.match(l.guide, /draft_first_lap/);
+  const { dir, ai, disk } = await lap(t), { value: { lap: l, tell_now: told } } = await ai("read_status"); assert.match(told, /聞くことは、多くて3つ/); assert.equal(l.turn, "AI"); assert.match(l.material.text, /電話だけ/); assert.match(l.guide, /draft_first_lap/);
   const got = await ai("draft_first_lap", draft()); assert.equal(got.error, undefined); assert.equal(got.value.questions.length, 2); assert.deepEqual((await checkCase(dir)).errors, []); await buildCase(dir);
   const c = await disk(); for (const [k, { versions }] of Object.entries(c.artifacts)) { const v = versions.at(-1); assert.ok(["Hypothesis", "Unknown"].includes(v.state), k); assert.equal(v.by.kind, "ai"); assert.equal(v.verdict, undefined); }
   assert.equal(c.artifacts.brief.versions[1].content.quote, trouble); assert.deepEqual(c.artifacts.decisions.versions[0].content.choices, { pick: {} }); assert.ok(c.artifacts.target.versions[0].content.fails.every(f => f.value === null)); assert.equal((await ai("read_status")).value.lap.turn, "人");
@@ -68,7 +68,7 @@ test("1枚は、推測と答えの無い問いを仮説として出し、薄い�
 
 test("つなぎ方は1行で、AIがいる間だけ札が出る。画面が開いていれば同じURLを返す", async t => {
   const { dir, tools, ai } = await lap(t), info = connectInfo("/tmp/a b/it's", { lap: true }); for (const x of info.tools) assert.ok(!x.line.includes("\n")); assert.match(info.tools[0].line, /^claude mcp add it-s -- .* mcp '\/tmp\/a b\/it'\\''s' && claude$/); assert.ok(JSON.parse(info.tools[2].line).mcpServers["it-s"]);
-  assert.equal(await readTag(dir, "ai"), null); await tools.hello("claude-code"); assert.equal((await readTag(dir, "ai")).client, "Claude Code"); await ai("read_status"); assert.equal((await readTag(dir, "ai")).doing, "draft"); await ai("draft_first_lap", draft()); assert.equal((await readTag(dir, "ai")).doing, "");
+  assert.equal(await readTag(dir, "ai"), null); await tools.hello("claude-code"); assert.equal((await readTag(dir, "ai")).client, "Claude Code"); await ai("read_status"); await ai("read_status"); assert.equal((await readTag(dir, "ai")).doing, "draft"); await ai("draft_first_lap", draft()); assert.equal((await readTag(dir, "ai")).doing, "");
   const { url, close } = await serveCase(dir, 0); assert.equal((await ai("open_screen")).value.url, url); await close(); assert.equal(await readTag(dir, "screen"), null); await tools.close(); assert.equal(await readTag(dir, "ai"), null);
   await putTag(join(dir, "nope"), "ai", {}); // 書けなくても止まらない
 });
@@ -82,15 +82,16 @@ test("入口は、合い言葉の無い頼みを断り、見本は配布物を�
 });
 
 test("会話の案内は、画面と同じ段階の名前と番号で、仮説と確かめた物を分けて言う", async t => {
-  const parent = await mkdtemp(join(tmpdir(), "uxw-say-")); t.after(() => rm(parent, { recursive: true, force: true })); const dir = join(parent, "talk"), tools = createTools(dir), ai = async (name, args = {}) => tools.call(name, args, "試験"), names = S.phases.map((p, i) => `${i + 1} ${p.name}`); t.after(() => tools.close());
+  const parent = await mkdtemp(join(tmpdir(), "uxw-say-")); t.after(() => rm(parent, { recursive: true, force: true })); const dir = join(parent, "talk"), names = S.phases.map((p, i) => `${i + 1} ${p.name}`), made = [], link = () => { const x = createTools(dir); made.push(x); return async (name, args = {}) => x.call(name, args, "試験"); }; t.after(() => Promise.all(made.map(x => x.close())));
   // 案件がまだ無くても、始める前の案内が出る。困りごとをもらうまでは作らない
-  const first = (await ai("read_status")).value; for (const n of names) assert.ok(first.say.first.includes(n), n); assert.match(first.say.first, /材料1つ/); assert.match((await ai("draft_first_lap", draft())).error, /困りごと1文/); assert.deepEqual(await readdir(parent), []);
-  const got = await ai("draft_first_lap", { base_version: 0, start: { trouble, text: "変更は電話だけで受けている" } }); assert.equal(got.error, undefined); assert.match(got.value.screen, /^http:\/\/127\.0\.0\.1:/); assert.match(got.value.say.end, /まだ仮説: 全部/); assert.ok(got.value.say.end.split("\n").length <= 3);
+  let ai = link(); const first = (await ai("read_status")).value; for (const n of names) assert.ok(first.tell_now.includes(n), n); assert.match(first.tell_now, /材料1つ/); assert.match(first.tell_after_material, /1段目「現場を知る」.*聞くことは、多くて3つ/s); assert.match((await ai("draft_first_lap", draft())).error, /困りごと1文/); assert.deepEqual(await readdir(parent), []);
+  const got = await ai("draft_first_lap", { base_version: 0, start: { trouble, text: "変更は電話だけで受けている" } }); assert.equal(got.error, undefined); assert.match(got.value.screen, /^http:\/\/127\.0\.0\.1:/); assert.match(got.value.tell_now, /まだ仮説: 全部/); assert.ok(got.value.tell_now.split("\n").length <= 3);
   const c = (await checkCase(dir)).case; assert.deepEqual([c.artifacts.brief.versions[0].by.kind, c.artifacts.brief.versions[0].state], ["ai", "Hypothesis"]);
-  // 途中から
-  const again = (await ai("read_status")).value.say; assert.match(again.first, /^続きから。いま: まず1周の 4つのうち2つ目「答える」/); for (const n of names) assert.ok(again.first.includes(n), n);
+  // 同じつながりでは全体の案内を繰り返さない。つなぎ直したら、道のりといまの場所から
+  assert.ok(!(await ai("read_status")).value.tell_now.includes(names[5])); ai = link(); const again = (await ai("read_status")).value.tell_now; assert.match(again, /^続きから。いま: まず1周の 4つのうち2つ目「答える」/); for (const n of names) assert.ok(again.includes(n), n);
   // 深める所まで来たら、段階の始めと終わりだけ言う
-  await updateFolder(dir, x => { reviseDecisions(S, x, pickOption("way", "send"), me); x.routes = ["first-lap", "redesign"]; return x; }); let say = (await ai("read_status")).value.say; assert.match(say.first, /1 現場を知る（仮説3・まだ2）/); assert.match(say.end, /1段目「現場を知る」/); assert.ok(!/確認済み:/.test(say.end));
-  await updateFolder(dir, x => { for (const k of ["brief", "evidence", "surface"]) judge(x, k, "read", "", me); return x; }); say = (await ai("read_status")).value.say; assert.match(say.first, /1 現場を知る（確認済み3・まだ2）/); assert.match(say.start, /^いま1段目「現場を知る」。これから、/); assert.ok(say.start.split("\n").length <= 3);
-  const put = await ai("put_artifact", { item: "context", base_version: 0, content: { view: "markdown", text: "先生" }, basis: ["メモ"] }); assert.equal(put.error, undefined);
+  await updateFolder(dir, x => { reviseDecisions(S, x, pickOption("way", "send"), me); x.routes = ["first-lap", "redesign"]; return x; }); ai = link(); const back = (await ai("read_status")).value; assert.ok(back.next && !back.phases, "再開の最初は、案内だけ"); assert.ok((await ai("read_status")).value.phases); let say = back.tell_now; assert.match(say, /1 現場を知る（仮説3・まだ2）/); assert.match(say, /1段目「現場を知る」でできた物/); assert.ok(!/確認済み/.test(say));
+  await updateFolder(dir, x => { for (const k of ["brief", "evidence", "surface"]) judge(x, k, "read", "", me); return x; }); ai = link(); say = (await ai("read_status")).value.tell_now; assert.match(say, /1 現場を知る（確認済み3・まだ2）/); assert.match(say, /いま1段目「現場を知る」。これから、/);
+  // 段階の途中では黙り、切れ目で言う
+  const put = async item => (await ai("put_artifact", { item, base_version: 0, content: { view: "markdown", text: "先生" }, basis: ["メモ"] })).value; assert.equal((await put("context")).tell_now === undefined || /確認済み/.test((await put("states")).tell_now), true);
 });

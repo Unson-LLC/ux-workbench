@@ -45,7 +45,7 @@ export const TOOLS = [
   { name: "open_screen", title: "画面を開くURLを返す", annotations: { readOnlyHint: true, openWorldHint: false }, inputSchema: object({ item: itemArg }),
     description: "人が見て、答え、選ぶための画面のURLを返す（この端末だけで開ける）。開いたままにしておけば、AIの変更はそのまま映り、人の答えは案件に残る。URLを人に伝える。" }
 ];
-const INSTRUCTIONS = "UX Workbench。UXの仕事を、段階ごとに人と進める道具。必ず最初に read_status を読む。返り値の say は、人へ伝える短い案内で、画面の道のりと同じ物。言い換えたり長くしたりせず、作業の前に、その文を会話に出す。say.first は会話の最初と再開のとき（「始めたい」「何ができる」「続き」と言われたときを含む）に1回だけ。続けて、材料がまだ無ければもらうまで待ち、あれば say.start（いま何段目で、これから何をするか）を伝えてから進む。say.end（できた物、まだ仮説の所、次）は、段階の終わりと、人へ渡すとき。人に決めてもらうときだけ画面のURLを添え、そこで何を選ぶかを言う。画面案を会話の中で書き直さない。say に無い所で「確認済み」と言わない。lap があれば「まず1周」で、その guide に沿って draft_first_lap を1回呼び、人に画面を見てもらう。lap が無いか、1周が終わっていれば、次の流れで進める: (1) read_status で次の番を見る。(2) AIの番なら read_artifact で作り方と材料を読み、使える資料（画面、画像、コード、議事録など）を自分で調べてから put_artifact で入れる。(3) 人にしか分からないことは ask_human で短く聞く。(4) 人が会話で資料の場所や答えを渡していれば、画面の問いの答えを待たずに進めてよい。(5) 人の番になったら open_screen のURLを伝えて待つ。手前の段階が人の番で止まっている間は、頼まれない限り、先の段階の項目を作り進めない。材料に無い事実や数字を作らない。人の代わりに確かめたことにしない。";
+const INSTRUCTIONS = "UX Workbench。UXの仕事を、段階ごとに人と進める道具。必ず最初に read_status を読む（「始めたい」「何ができる」「続き」と言われたときも）。返り値の先頭に【利用者への案内】（tell_now）があれば、ほかの道具を呼ぶ前に、その文を全部そのまま会話に書く。画面の道のりと同じ、短い案内なので、省かず、言い換えず、長くしない。人に決めてもらうときだけ画面のURLを添え、そこで何を選ぶかを言う。画面案を会話の中で書き直さない。人が画面で確かめていない物を「確認済み」と言わない。lap があれば「まず1周」で、その guide に沿って draft_first_lap を1回呼び、人に画面を見てもらう。lap が無いか、1周が終わっていれば、次の流れで進める: (1) read_status で次の番を見る。(2) AIの番なら read_artifact で作り方と材料を読み、使える資料（画面、画像、コード、議事録など）を自分で調べてから put_artifact で入れる。(3) 人にしか分からないことは ask_human で短く聞く。(4) 人が会話で資料の場所や答えを渡していれば、画面の問いの答えを待たずに進めてよい。(5) 人の番になったら open_screen のURLを伝えて待つ。手前の段階が人の番で止まっている間は、頼まれない限り、先の段階の項目を作り進めない。材料に無い事実や数字を作らない。人の代わりに確かめたことにしない。";
 
 /* ───── 入力の検査。道具の定義に書いた分だけ ───── */
 function wrong(schema, v, at = "") {
@@ -85,12 +85,19 @@ export function createTools(dir, { serve = serveCase } = {}) {
     const chosen = lapPick(c), brief = latest(c, "brief")?.content ?? {}, m = brief.material ?? {}, base = { title: c.title, base_version: latest(c, "decisions")?.v ?? 0 }, wish = decisionsOf(c)?.ask.way;
     const told = lapAsks(c).filter(a => a.answer).map(a => ({ question: a.text, answer: a.answer.text }));
     const material = { trouble: brief.quote ?? "", ...(m.url ? { url: m.url } : {}), ...(m.image ? { image: resolve(dir, "assets", m.image), asset: m.image } : {}), ...(m.doc ? { text: await materialText(m) } : {}) };
-    if (!lapOf(c)) return { turn: "AI", todo: "材料を読み、draft_first_lap を1回呼ぶ", ...base, material, assets_folder: resolve(dir, "assets"), guide: DRAFT_GUIDE };
+    if (!lapOf(c)) return { turn: "AI", todo: "tell_now を会話に書いてから、材料を読み、draft_first_lap を1回呼ぶ", ...base, material, assets_folder: resolve(dir, "assets"), guide: DRAFT_GUIDE };
     if (chosen) return { turn: "済み", todo: "1周は終わり。人に続きを頼まれたら、deepen_next の上から1つずつ、read_artifact と put_artifact で進める", ...base, answers: told, sheet: sheetText(sheetOf(S, c)), deepen_next: thinOf(S, c).list.slice(0, 3).map(x => ({ item: x.key, name: S.name(x.key), why: x.why })) };
     if (wish) return { turn: "AI", todo: "人が別の案を頼んだ。draft_first_lap で options などを作り直す（変えない所も送る）", ...base, wish, answers: told, material, guide: DRAFT_GUIDE };
     const none = c.board.questions[0].options.every(o => fitOf(c, o.id).no.length);
-    return { turn: "人", todo: "人が画面で答えて、案を選ぶのを待つ。URLは open_screen で返せる", ...base, answers: told, ...(none ? { note: "どの案も、人の答えのどれかに合っていない。人に頼まれたら、案を作り直す" } : {}) };
+    return { turn: "人", todo: "人が画面で答えて、案を選ぶのを待つ", ...base, answers: told, ...(none ? { note: "どの案も、人の答えのどれかに合っていない。人に頼まれたら、案を作り直す" } : {}) };
   }
+  // このつながりで最初なら全体の案内から、2回目からは段階の始めか終わりだけ。何を言うかを、AIの覚えに任せない
+  let greeted = false;
+  const tellNow = (say, c) => { const text = [greeted ? "" : say.first, c ? say.end ?? say.start : ""].filter(Boolean).join("\n\n"); greeted = true; return text ? { tell_now: text } : {}; };
+  /** 人へ渡すところで、段階の終わりを伝える。 */
+  const endOf = (S, c) => { const { end } = sayStatus(S, c); return end ? { tell_now: end } : {}; };
+  /** 人の番なら、画面のURLも一緒に返す。 */
+  const screenFor = async say => say.end ? { screen: (await run.open_screen({})).url } : {};
   /** まだ案件が無い。フォルダが無いか、空のとき。 */
   const absent = async () => { const l = await readdir(dir).catch(e => { if (e.code !== "ENOENT") throw e; return []; }); return !l.some(n => !n.startsWith(".")); };
   function status({ S, case: c }) {
@@ -122,13 +129,16 @@ export function createTools(dir, { serve = serveCase } = {}) {
   }
 
   const run = {
-    read_status: async () => { if (await absent()) return { say: sayStatus(loadStack(), null), lap: { turn: "人", todo: "say.first を伝えて、困りごと1文と材料1つをもらう。もらったら draft_first_lap に start を付けて呼ぶ", base_version: 0, guide: DRAFT_GUIDE } }; const now = await readFolder(dir), { case: c, S } = now, on = S.lap && c.routes.includes(S.lap); return on && c.routes.length === 1 ? { say: sayStatus(S, c), lap: await lapStatus(now) } : { say: sayStatus(S, c), ...status(now) }; },
+    read_status: async () => { if (await absent()) { const say = sayStatus(loadStack(), null); return { ...tellNow(say, null), tell_after_material: say.start, lap: { turn: "人", todo: "tell_now を伝えて、困りごと1文と材料1つをもらう。もらったら、まず tell_after_material の文をそのまま会話に書き、次に draft_first_lap に start を付けて呼ぶ", base_version: 0, guide: DRAFT_GUIDE } }; } const now = await readFolder(dir), { case: c, S } = now, say = sayStatus(S, c), fresh = !greeted, tell = tellNow(say, c), more = await screenFor(say);
+      // 途中からの最初の1回は、案内だけを返す。進む材料を一緒に渡すと、案内が人に届かないまま先へ行ってしまう
+      if (fresh && Object.keys(c.artifacts).some(k => latest(c, k).by.kind === "ai")) return { ...tell, ...more, next: say.end ? "上の案内と screen のURLを、会話の返事として全部書き、人を待つ。人が決めたと言ったら、もう一度 read_status を呼ぶ" : "上の案内を、会話の返事として全部書き、最後に「このまま進めてよいですか」と聞いて止まる。道具の返り値は人には見えない。よいと言われたら、もう一度 read_status を呼ぶと、進め方が返る" };
+      return S.lap && c.routes.includes(S.lap) && c.routes.length === 1 ? { ...tell, ...more, lap: await lapStatus(now) } : { ...tell, ...more, ...status(now) }; },
     draft_first_lap: async (given, who) => {
       const d = kept = kept ? mergeDraft(kept, given) : given, bad = wrong(DRAFT_FULL, d); if (bad) throw refuse("invalid", `まだ入れていません。直した所だけを送ってください\n- ${bad}`);
       if (await absent()) { if (!d.start) throw refuse("invalid", "まだ案件がありません。人に困りごと1文と材料1つを聞き、start に入れて、もう一度呼んでください（ほかの所は送り直さなくてよい）"); await startCase(dir, d.start, who); await show({}); }
       const { assetNames, case: before } = await readFolder(dir), words = await materialText(latest(before, "brief")?.content.material);
       const { after: now } = await updateFolder(dir, (c, S) => ({ files: putDraft(S, c, d, { who, assets: assetNames, materialText: words }), case: c })); kept = null;
-      return { written: "まず1周の下書き（全部、仮説）", options: now.case.board.questions[0].options.map(o => o.name), questions: lapAsks(now.case).filter(a => !a.answer).map(a => a.text), say: { end: lapEnd(now.S, now.case) }, screen: (await run.open_screen({})).url, tell_human: "say.end と screen のURLを伝えて、ここで止まる" };
+      return { tell_now: lapEnd(now.S, now.case), written: "まず1周の下書き（全部、仮説）", options: now.case.board.questions[0].options.map(o => o.name), questions: lapAsks(now.case).filter(a => !a.answer).map(a => a.text), screen: (await run.open_screen({})).url, tell_human: "tell_now と screen のURLを伝えて、ここで止まる" };
     },
     read_artifact: async ({ item }) => {
       const { S, case: c } = await readFolder(dir), k = find(S, c, item), r = review(S, c), cur = latest(c, k), t = turnOf(S, c, r, k);
@@ -148,7 +158,8 @@ export function createTools(dir, { serve = serveCase } = {}) {
         return c;
       });
       const { S, case: c } = now, stale = r => Object.values(r.info).filter(i => i.state === "Stale" && r.needed.has(i.key)).map(i => i.key), was = new Set(stale(review(S, before.case))), r = review(S, c);
-      return { written: key, name: nameOf(S, c, key), version: made, state: "仮説（人が画面で確かめるまで）", became_stale: stale(r).filter(k => !was.has(k)), gaps: r.info[key].gaps.map(g => g.text).slice(0, 20), unanswered: openAsks(S, c, key).map(a => a.text), ...after(now), ...(sayAfter(S, c, key) ? { say: sayAfter(S, c, key) } : {}) };
+      const tell = sayAfter(S, c, key);
+      return { ...(tell ? { tell_now: tell } : {}), written: key, name: nameOf(S, c, key), version: made, state: "仮説（人が画面で確かめるまで）", became_stale: stale(r).filter(k => !was.has(k)), gaps: r.info[key].gaps.map(g => g.text).slice(0, 20), unanswered: openAsks(S, c, key).map(a => a.text), ...after(now) };
     },
     ask_human: async ({ item, questions }, who) => {
       let key, made;
@@ -165,9 +176,9 @@ export function createTools(dir, { serve = serveCase } = {}) {
     },
     open_screen: async ({ item }) => {
       const { S, case: c } = await readFolder(dir), k = item === undefined ? null : find(S, c, item);
-      const shown = await readTag(dir, "screen"); if (shown?.url) return { url: shown.url + (k ? `#item=${k}` : ""), note: "もう開いている画面のURL。人に伝える" };
+      const shown = await readTag(dir, "screen"); if (shown?.url) return { ...endOf(S, c), url: shown.url + (k ? `#item=${k}` : ""), note: "もう開いている画面のURL。人に伝える" };
       screen ??= await serve(dir, 4173).catch(e => { if (e.code !== "EADDRINUSE") throw e; return serve(dir, 0); });
-      return { url: screen.url + (k ? `#item=${k}` : ""), note: "このURLを人に伝える。この端末の中だけで開ける。つないでいる間は開いたままにできる" };
+      return { ...endOf(S, c), url: screen.url + (k ? `#item=${k}` : ""), note: "このURLを人に伝える。この端末の中だけで開ける。つないでいる間は開いたままにできる" };
     }
   };
   const tag = { client: "", doing: "", since: 0 }, show = more => putTag(dir, "ai", Object.assign(tag, more));
@@ -191,6 +202,7 @@ export function createTools(dir, { serve = serveCase } = {}) {
   };
 }
 
+const TELL = "【利用者への案内。次の道具を呼ぶ前に、下の文を省かずそのまま会話に書く。まだ書いていないうちは、ほかの道具を呼ばない】";
 /* ───── JSON-RPC ───── */
 /** 1通を受けて、返事（無ければ null）を返す。 */
 export function createSession(tools, info) {
@@ -216,7 +228,9 @@ export function createSession(tools, info) {
     if (m.method === "tools/call") {
       if (!TOOLS.some(t => t.name === m.params?.name)) return fail(m.id, -32602, `Unknown tool: ${String(m.params?.name).slice(0, 60)}`);
       const { value, error } = await tools.call(m.params.name, m.params.arguments, modern ? meta[META + "clientInfo"]?.name : legacyClient);
-      return ok({ content: [{ type: "text", text: error ?? (typeof value === "string" ? value : JSON.stringify(value, null, 1)) }], isError: error !== undefined });
+      // 人へ伝える文は、データに埋もれないように、先頭に分けて置く
+      const { tell_now: tell, ...rest } = value !== null && typeof value === "object" ? value : {}, part = text => ({ type: "text", text });
+      return ok({ content: error ? [part(error)] : typeof value === "string" ? [part(value)] : [...(tell ? [part(`${TELL}\n\n${tell}`)] : []), part(JSON.stringify(rest, null, 1))], isError: error !== undefined });
     }
     return fail(m.id, -32601, "Method not found");
   };

@@ -8,8 +8,8 @@
 .screen .top button{color:var(--a);min-height:40px;font-weight:600}
 .screen .body{flex:1;min-height:0;overflow:auto;padding:18px;display:flex;flex-direction:column;gap:14px}.screen .body>*{flex:none}
 .screen .foot{flex:none;padding:12px 18px 20px;border-top:1px solid var(--l);display:flex;gap:10px}
-.screen .btn{flex:1;min-height:50px;border-radius:12px;padding:0 18px;background:var(--a);color:#fff;font-weight:600;text-align:center}
-.screen .btn2{flex:1;min-height:50px;border-radius:12px;padding:0 18px;box-shadow:inset 0 0 0 1.5px var(--a);color:var(--a);font-weight:600;text-align:center}
+.screen .foot>*{flex:1}.screen .btn{min-height:50px;border-radius:12px;padding:0 18px;background:var(--a);color:#fff;font-weight:600;text-align:center}
+.screen .btn2{min-height:50px;border-radius:12px;padding:0 18px;box-shadow:inset 0 0 0 1.5px var(--a);color:var(--a);font-weight:600;text-align:center}
 .screen :disabled{background:#e7e9ec;color:#69717a;box-shadow:none;cursor:default}
 .screen .card{display:block;width:100%;border:1px solid var(--l);border-radius:12px;padding:14px 16px;background:#fff}
 .screen .list{border:1px solid var(--l);border-radius:12px;overflow:hidden}
@@ -20,7 +20,7 @@
 .screen .field{display:block;font-weight:600}.screen .field input:not([type=checkbox],[type=radio]),.screen .field select,.screen .field textarea{display:block;width:100%;min-height:46px;margin-top:6px;padding:9px 12px;border:1px solid #8d959d;border-radius:10px;background:#fff;font-weight:400}
 .screen .cols{display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:start}
 .screen .sub{color:var(--s);font-size:13.5px}.screen .big{font-size:26px;font-weight:600;line-height:1.35}
-.screen .note{background:var(--p);border-radius:10px;padding:12px 14px}.screen .tag{flex:none;font-size:12.5px;font-weight:600;border-radius:6px;padding:2px 8px;background:var(--p);white-space:nowrap}
+.screen .note{background:var(--p);border-radius:10px;padding:12px 14px}.screen .tag{flex:none;align-self:flex-start;font-size:12.5px;font-weight:600;border-radius:6px;padding:2px 8px;background:var(--p);white-space:nowrap}
 .screen table{width:100%;border-collapse:collapse}.screen th,.screen td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--l)}.screen th{color:var(--s);font-size:13px;font-weight:600}
 /* 案ごとの足し */
 

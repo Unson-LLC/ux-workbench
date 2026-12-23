@@ -52,7 +52,9 @@ function listen() {
     if (JSON.stringify(m.ai) !== JSON.stringify(link)) { link = m.ai; tell(); }
     if (m.frame !== now.frame) return open();
     if (m.revision === now.revision && m.assets === now.assets) return;
-    const images = m.assets !== now.assets; now = await load();
+    const before = now; now = await load();
+    // 自分の続けた保存より遅れて着いた、前の版の知らせ。変わっていない物を渡すと、「元に戻す」が消える
+    const images = now.assets !== before.assets; if (now.revision === before.revision && !images) return;
     port?.postMessage({ type: "uxw.case", case: now.case, revision: now.revision, ...(images ? { assets: now.files } : {}) });
   });
   events.onerror = () => { trouble = "切れた"; if (events.readyState === EventSource.CLOSED) say("手元の serve とつながっていません。もう一度起動してから、読み直してください。", [["読み直す", () => location.reload()]]); else say("手元の serve とつながっていません。起動すると、続きから使えます。"); };

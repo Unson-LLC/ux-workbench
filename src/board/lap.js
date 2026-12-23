@@ -118,8 +118,8 @@ function ask(m) {
 }
 
 function pick(m) {
-  const { c, S } = m, lap = lapOf(c), d = decisionsOf(c), q = boardIndex(c).questions.get(LAP_QUESTION), f = c.board.frames[q.frame], n = q.options.length, gap = 28, one = m.small || (f.width > 500 && m.width < 1000), facts = objectsIn(latest(c, "evidence")?.content.facts);
-  const w = one ? Math.min(f.width, m.width) : Math.min(f.width, (m.width - gap * (n - 1)) / n), told = lapAsks(c).some(a => a.answer), chosen = lapPick(c);
+  const { c, S } = m, lap = lapOf(c), d = decisionsOf(c), q = boardIndex(c).questions.get(LAP_QUESTION), f = c.board.frames[q.frame], n = q.options.length, gap = 28, wide = f.width > 500, one = m.small || wide, facts = objectsIn(latest(c, "evidence")?.content.facts);
+  const w = one ? Math.min(f.width, wide && m.width > 1000 ? m.width - 400 : m.width) : Math.min(f.width, (m.width - gap * (n - 1)) / n), told = lapAsks(c).some(a => a.answer), chosen = lapPick(c);
   const card = (o, i) => {
     const x = { idea: "", gain: o.line, lose: "", needs: [], ...lap.options[o.id] }, fit = fitOf(c, o.id), leans = facts.filter(y => y.kind === "guess" && Array.isArray(x.needs) && x.needs.includes(y.id));
     return `<article class="op ${chosen === o.id ? "is-yes" : ""}" data-opt="${o.id}"><header><h2><i>${letter(i)}</i>${esc(o.name)}</h2>${o.recommended ? '<span class="tg">AIの推薦</span>' : ""}</header><p class="id">${esc(x.idea)}</p>
@@ -128,7 +128,7 @@ function pick(m) {
       <button class="pri" data-do="lap-pick" data-v="${o.id}" ${m.locked ? "disabled" : ""}>${chosen === o.id ? "この案の1枚を見る" : "これにする"}</button></article>`;
   };
   const wish = d.ask[LAP_QUESTION], redo = `UX Workbench の案を、頼んだとおりに作り直して`;
-  return `<h1 tabindex="-1">${esc(q.title)}</h1><p class="ld">どれも押して動かせる。画面の中の名前と数は見本</p><div class="ops" style="--n:${one ? 1 : n};--w:${w}px">${q.options.map(card).join("")}</div>
+  return `<h1 tabindex="-1">${esc(q.title)}</h1><p class="ld">どれも押して動かせる。画面の中の名前と数は見本</p><div class="ops ${wide ? "is-wide" : ""}" style="--n:${one ? 1 : n};--w:${w}px">${q.options.map(card).join("")}</div>
     <div class="go is-l">${wish ? `<div><p class="memo">${esc(wish)}</p>${m.live ? `<p>AIに、こう頼む</p>${copyable("lap-redo", redo, "is-ask")}` : ""}</div>` : ""}<button class="tx" data-do="oask" data-v="${LAP_QUESTION}">${wish ? "頼んだことを直す" : "どれも違う。別の案を頼む"}</button></div>`;
 }
 

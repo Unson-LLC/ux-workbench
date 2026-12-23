@@ -50,6 +50,9 @@
 - `live` のときに `conflict` を返す前には、いまの `uxw.case` を送ります。iframe は止まらず、載せ替えてから保存し直します。
 - iframe → 親: `{ type: "uxw.place", hash }`。開いている場所です。枠を読み直すときに `src` の後ろへ付けると、同じ所が開きます。
 
+- 親 → iframe: `{ type: "uxw.link", tools?, ask?, ai, home }`。AIのつなぎ方と、つながっているAIです。送らなければ、画面に出ません。
+- iframe → 親: `{ type: "uxw.go", to: "home" | "file" }`。入口へ戻る、案件を1つのファイルで受け取る、の頼みです。扱えなければ捨ててかまいません。
+
 ## 保存の表示
 
 - 「保存しました」と出すのは `uxw.saved` を受けた後だけです。
