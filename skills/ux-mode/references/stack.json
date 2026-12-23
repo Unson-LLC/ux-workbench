@@ -1,0 +1,304 @@
+{
+  "skills": {
+    "observe": {
+      "output": "evidence",
+      "requires": [],
+      "legacy": [
+        3,
+        4
+      ],
+      "description": "直近の実例を時系列で記録。発言と実際の行動、記録源、未観測の例外を分ける。"
+    },
+    "actors": {
+      "output": "context",
+      "requires": [
+        "evidence"
+      ],
+      "legacy": [
+        2,
+        5,
+        6
+      ],
+      "description": "目的、恐れ、責任、公式権限と実質的拒否権を分ける。動機の推定は本人の言葉と区別する。"
+    },
+    "model": {
+      "output": "states",
+      "requires": [
+        "evidence"
+      ],
+      "legacy": [
+        7
+      ],
+      "description": "対象、状態、遷移の契機、回避策を列挙。説明できない実例を残す。"
+    },
+    "decision": {
+      "output": "rules",
+      "requires": [
+        "context",
+        "states"
+      ],
+      "legacy": [
+        8,
+        9
+      ],
+      "description": "誰が何を見て何を選び、何を失い得るかを書く。条件を一つ変えたケースで予測と実際を比べる。"
+    },
+    "diagnose": {
+      "output": "cause",
+      "requires": [
+        "evidence"
+      ],
+      "legacy": [
+        9,
+        10,
+        11
+      ],
+      "description": "症状を再現し、競合する原因仮説と両者を区別する観測を示す。原因未確定なら検証案で止める。"
+    },
+    "frame": {
+      "output": "target",
+      "requires": [
+        "brief"
+      ],
+      "legacy": [
+        1,
+        12
+      ],
+      "description": "誰のどの結果を変えるか、守る条件と失敗の測り方を決める。"
+    },
+    "subtract": {
+      "output": "work",
+      "requires": [
+        "rules",
+        "target"
+      ],
+      "legacy": [
+        13
+      ],
+      "description": "現行維持、廃止、自動取得、手作業の各案で消える負担と移転する負担を比較する。"
+    },
+    "delegate": {
+      "output": "authority",
+      "requires": [
+        "work"
+      ],
+      "legacy": [
+        14
+      ],
+      "description": "実行者、承認条件、取消手段、失敗時の引受先を決める。不可逆な委任は明示承認まで保留。"
+    },
+    "journey": {
+      "output": "experience",
+      "requires": [
+        "target",
+        "context"
+      ],
+      "legacy": [
+        10,
+        15
+      ],
+      "description": "前後の体験、引継ぎ、感情、異常時の復帰を役割別に追う。"
+    },
+    "objects": {
+      "output": "objects",
+      "requires": [
+        "states"
+      ],
+      "legacy": [
+        16
+      ],
+      "description": "利用者か管理する人が扱う対象だけを抽出し、呼び名・関係・操作と、項目ごとに誰がどこで決めるかを現場語で確認する。"
+    },
+    "structure": {
+      "output": "ia",
+      "requires": [
+        "objects",
+        "experience"
+      ],
+      "legacy": [
+        17
+      ],
+      "description": "入口と情報の優先度を決め、判断に必要な情報が同時に見えるか調べる。"
+    },
+    "flow": {
+      "output": "flow",
+      "requires": [
+        "ia"
+      ],
+      "legacy": [
+        18
+      ],
+      "description": "開始から完了、割込み、取消、例外復帰を通し、各接点の役割と不要になる条件を書く。"
+    },
+    "reference": {
+      "output": "patterns",
+      "requires": [
+        "criterion"
+      ],
+      "legacy": [
+        20
+      ],
+      "description": "先に比較軸を固定。実在するアプリの画面で異業種の解法を比較し、採用しない理由も記録。未参照例は捏造しない。"
+    },
+    "style": {
+      "output": "tokens",
+      "requires": [
+        "surface"
+      ],
+      "legacy": [
+        21
+      ],
+      "description": "既存の部品・状態表現を抽出。欠けた規則だけ追加候補とする。"
+    },
+    "probe": {
+      "output": "prototype",
+      "requires": [
+        "question",
+        "decisions",
+        "content"
+      ],
+      "legacy": [
+        19
+      ],
+      "description": "仮説が分かれる最小の場面を作る。紙、会話、白黒画面から低コストなものを選ぶ。削るのは画面の数と飾りで、決めたことと中身は削らない。"
+    },
+    "render": {
+      "output": "mock",
+      "requires": [
+        "flow",
+        "tokens",
+        "decisions",
+        "content"
+      ],
+      "legacy": [
+        22
+      ],
+      "description": "主要状態と例外を、決めたことと実際の量の中身を入れて操作可能にし、同じ課題を異なる手順で解く案を必要に応じて比較。"
+    },
+    "inspect": {
+      "output": "issues",
+      "requires": [
+        "surface"
+      ],
+      "legacy": [
+        23
+      ],
+      "description": "実物を確認。表示・操作・認知・判断・業務のどこで失敗するか分類。未実施の検査は、結果を書かずに「未確認」と書く。"
+    },
+    "test": {
+      "output": "finding",
+      "requires": [
+        "surface",
+        "task"
+      ],
+      "legacy": [
+        19,
+        23
+      ],
+      "description": "説明なしで実際の対象者が行った操作、迷い、結果を記録。AI模擬は別扱い。"
+    },
+    "measure": {
+      "output": "impact",
+      "requires": [
+        "target",
+        "baseline",
+        "outcome"
+      ],
+      "legacy": [
+        24
+      ],
+      "description": "導入前後の比較条件と交絡要因を示し、他者への負担移転も確認する。"
+    }
+  },
+  "playbooks": {
+    "discover": {
+      "intent": "課題の探索まで",
+      "goals": [
+        "target",
+        "cause",
+        "rules"
+      ]
+    },
+    "new-service": {
+      "intent": "新規業務の設計まで",
+      "goals": [
+        "authority",
+        "experience",
+        "flow"
+      ]
+    },
+    "extend": {
+      "intent": "既存機能の追加",
+      "goals": [
+        "flow"
+      ]
+    },
+    "diagnosis": {
+      "intent": "利用上の問題の原因調査まで",
+      "goals": [
+        "cause"
+      ]
+    },
+    "surface-review": {
+      "intent": "既存画面の評価のみ",
+      "goals": [
+        "issues"
+      ]
+    },
+    "prototype": {
+      "intent": "判断の分かれる一点の試作",
+      "goals": [
+        "prototype"
+      ]
+    },
+    "redesign": {
+      "intent": "画面を具体化",
+      "goals": [
+        "mock"
+      ]
+    },
+    "touch-up": {
+      "intent": "流れを変えない軽い直し・造形",
+      "goals": [
+        "mock"
+      ],
+      "light": {
+        "replace": {
+          "flow": "scope",
+          "decisions": "scope",
+          "content": "scope"
+        },
+        "changed_ok": [
+          "surface",
+          "tokens",
+          "scope",
+          "mock"
+        ]
+      }
+    },
+    "automation": {
+      "intent": "AI委任の可否と境界",
+      "goals": [
+        "authority"
+      ]
+    },
+    "field-test": {
+      "intent": "既存試作の実ユーザー検証",
+      "goals": [
+        "finding"
+      ]
+    },
+    "outcome": {
+      "intent": "導入効果の確認",
+      "goals": [
+        "impact"
+      ]
+    },
+    "compare": {
+      "intent": "参照事例の比較",
+      "goals": [
+        "patterns"
+      ]
+    }
+  }
+}

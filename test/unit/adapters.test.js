@@ -109,3 +109,12 @@ test("host: 待つ時間と、状態を出すのはどちらかを、埋め込�
   h.reply({ type: "uxw.saved", requestId: h.got[0].requestId, revision: "r8" });
   assert.deepEqual(await save, { ok: true, revision: "r8" });
 });
+
+test("host: 衝突で止まった後の変更も、埋め込み先が知っている失敗として返す", async t => {
+  const h = setup(); t.after(h.close); h.init({ hostStatus: true }); await h.adapter.load();
+  const first = h.adapter.save(decisions({})); await until(() => h.got.length === 1);
+  h.reply({ type: "uxw.error", requestId: h.got[0].requestId, code: "conflict", message: "" });
+  assert.equal((await first).told, true);
+  const again = await h.adapter.save(decisions({ a: "x" }));
+  assert.deepEqual([again.ok, again.code, again.told, h.got.length], [false, "conflict", true, 1]);
+});

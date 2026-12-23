@@ -38,6 +38,7 @@ test("返事が来るまで「保存しました」と出さない", async ({ pa
   const w = await open(page, site, { mode: "hold" });
   await w.go("diff"); await w.pick("diff.pair");
   await expect(w.status).toHaveText("保存しています");
+  await expect.poll(() => page.evaluate(() => typeof host.release)).toBe("function");
   await page.evaluate(() => { host.mode = "ok"; host.release(); });
   await expect(w.status).toHaveText("保存しました");
 });
@@ -64,6 +65,7 @@ test("埋め込み先が状態を出すときは、重ねて出さず、失敗�
   await expect(w.status).not.toContainText("保存できていません");
   await page.evaluate(() => { host.mode = "ok"; });
   await w.frame.getByRole("button", { name: "もう一度保存" }).click();
+  await expect.poll(() => page.evaluate(() => host.store.decisions.pick.undo)).toBe("ask");
   await expect(w.status).toBeHidden();
   await page.evaluate(() => { host.store.revision = "ほかの人"; });
   await w.go("pick"); await w.pick("pick.week");

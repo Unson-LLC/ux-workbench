@@ -1,0 +1,286 @@
+{
+  "story_map": {
+    "stories": [
+      {
+        "id": "S-1",
+        "role": "管理者",
+        "stage": "onboarding",
+        "title": "承認ルートと権限の初期設定",
+        "slice": "mvp"
+      },
+      {
+        "id": "S-2",
+        "role": "申請者",
+        "stage": "daily",
+        "title": "申請を作成し提出する",
+        "slice": "mvp"
+      },
+      {
+        "id": "S-3",
+        "role": "承認者",
+        "stage": "daily",
+        "title": "内容を確認し承認または差戻す",
+        "slice": "mvp"
+      },
+      {
+        "id": "S-4",
+        "role": "申請者",
+        "stage": "exception",
+        "title": "提出後に不備に気づき取り消して再申請する",
+        "slice": "mvp"
+      },
+      {
+        "id": "S-5",
+        "role": "承認者",
+        "stage": "handover",
+        "title": "不在時に代理承認者へ引き継ぐ",
+        "slice": "mvp"
+      },
+      {
+        "id": "S-6",
+        "role": "管理者",
+        "stage": "exit",
+        "title": "監査用に年度末の申請履歴を出力しアーカイブする",
+        "slice": "later",
+        "reason": "初月は閲覧のみで足り、年度末前に追加する"
+      }
+    ],
+    "stage_none_reasons": {}
+  },
+  "objects": [
+    {
+      "name": "申請書",
+      "attributes": [
+        {
+          "name": "内容",
+          "set_by": [
+            "申請者"
+          ],
+          "where": "申請の作成画面"
+        },
+        {
+          "name": "提出日時",
+          "set_by": [
+            "システム"
+          ],
+          "where": "提出したとき"
+        },
+        {
+          "name": "状態の種類",
+          "fixed_reason": "承認の流れと一体で、変えると過去の履歴が読めなくなる"
+        }
+      ],
+      "operations": {
+        "create": {
+          "status": "mvp",
+          "roles": [
+            "申請者"
+          ]
+        },
+        "read": {
+          "status": "mvp",
+          "roles": [
+            "申請者",
+            "承認者",
+            "管理者"
+          ]
+        },
+        "update": {
+          "status": "mvp",
+          "roles": [
+            "申請者"
+          ]
+        },
+        "suspend": {
+          "status": "mvp",
+          "roles": [
+            "承認者"
+          ]
+        },
+        "cancel": {
+          "status": "mvp",
+          "roles": [
+            "申請者"
+          ]
+        },
+        "resume": {
+          "status": "mvp",
+          "roles": [
+            "申請者"
+          ]
+        },
+        "archive": {
+          "status": "later",
+          "reason": "年度末バッチで対応予定"
+        },
+        "export": {
+          "status": "later",
+          "reason": "初回リリース後に CSV 出力を追加"
+        }
+      }
+    },
+    {
+      "name": "承認ルール",
+      "attributes": [
+        {
+          "name": "承認者",
+          "set_by": [
+            "管理者"
+          ],
+          "where": "承認ルールの設定画面"
+        },
+        {
+          "name": "申請の分類",
+          "set_by": [
+            "管理者"
+          ],
+          "where": "承認ルールの設定画面"
+        }
+      ],
+      "operations": {
+        "create": {
+          "status": "mvp",
+          "roles": [
+            "管理者"
+          ]
+        },
+        "read": {
+          "status": "mvp",
+          "roles": [
+            "管理者",
+            "承認者"
+          ]
+        },
+        "update": {
+          "status": "mvp",
+          "roles": [
+            "管理者"
+          ]
+        },
+        "suspend": {
+          "status": "na",
+          "reason": "ルール無効化は編集で有効期限終了として扱う"
+        },
+        "cancel": {
+          "status": "na",
+          "reason": "即反映マスタのため申請取消の概念がない"
+        },
+        "resume": {
+          "status": "na",
+          "reason": "再有効化は編集で扱う"
+        },
+        "archive": {
+          "status": "later",
+          "reason": "旧ルール退避は次期対応"
+        },
+        "export": {
+          "status": "na",
+          "reason": "外部提出要件がない"
+        }
+      }
+    }
+  ],
+  "fixed_values": {
+    "ref": "mock v1 の画面とコード全部",
+    "values": [
+      {
+        "value": "申請の分類 5 つ",
+        "found_in": "申請の作成画面の選択肢",
+        "attribute": "承認ルール.申請の分類"
+      },
+      {
+        "value": 0,
+        "found_in": "申請の作成画面で、提出できない金額",
+        "fixed_reason": "0 円の申請は業務に無く、書き忘れとして止める"
+      }
+    ]
+  },
+  "flows": [
+    {
+      "id": "F-1",
+      "title": "承認ルール初期設定と変更",
+      "covers_stories": [
+        "S-1"
+      ],
+      "covers_ops": [
+        "承認ルール.create",
+        "承認ルール.read",
+        "承認ルール.update"
+      ]
+    },
+    {
+      "id": "F-2",
+      "title": "申請作成・承認・保留・差戻し",
+      "covers_stories": [
+        "S-2",
+        "S-3"
+      ],
+      "covers_ops": [
+        "申請書.create",
+        "申請書.read",
+        "申請書.update",
+        "申請書.suspend"
+      ]
+    },
+    {
+      "id": "F-3",
+      "title": "申請の取消と再開（再提出）",
+      "covers_stories": [
+        "S-4"
+      ],
+      "covers_ops": [
+        "申請書.cancel",
+        "申請書.resume"
+      ]
+    },
+    {
+      "id": "F-4",
+      "title": "代理承認への引継ぎ",
+      "covers_stories": [
+        "S-5"
+      ],
+      "covers_ops": [
+        "申請書.read",
+        "承認ルール.update"
+      ]
+    }
+  ],
+  "edge_cases": {
+    "empty_state": {
+      "handled_in": [
+        "F-1",
+        "F-2"
+      ]
+    },
+    "unauthorized": {
+      "handled_in": [
+        "F-1",
+        "F-4"
+      ]
+    },
+    "interrupted": {
+      "handled_in": [
+        "F-2"
+      ]
+    },
+    "cancel_undo": {
+      "handled_in": [
+        "F-3"
+      ]
+    },
+    "conflict": {
+      "handled_in": [
+        "F-2",
+        "F-4"
+      ]
+    }
+  },
+  "reference_check": {
+    "source": "架空の例: 承認の流れを持つアプリ 3 つのオンボーディング・差戻し・権限エラー画面",
+    "checked_flows": [
+      "F-1",
+      "F-2",
+      "F-3"
+    ]
+  }
+}

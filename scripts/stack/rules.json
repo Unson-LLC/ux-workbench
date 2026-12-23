@@ -1,0 +1,294 @@
+{
+ "files": [
+  {
+   "file": "ux-mode/examples/ledger1.json",
+   "was": "638314e2cc0a6457",
+   "why": "社内の出来事に由来する例",
+   "with": "ledger1.json"
+  }
+ ],
+ "lines": [
+  {
+   "file": "ux-actors/SKILL.md",
+   "was": "9dc52d1e282e7f06",
+   "why": "外部のスキルが前提",
+   "to": "深掘りするときは、本人への問いかけを1つずつに分け、答えが前の答えと食い違わないかを確かめる。聞けないときは、資料の該当箇所と、推定であることを書く。"
+  },
+  {
+   "file": "ux-decision/SKILL.md",
+   "was": "8068d31b9b64d120",
+   "why": "外部のスキルが前提",
+   "to": "判断基準を確かめるときは、前提を1つずつ崩した問いを立て、結論が変わるかを見る。資料に答えがあれば、その箇所を添える。"
+  },
+  {
+   "file": "ux-model/SKILL.md",
+   "was": "6d23a41ec8f453bb",
+   "why": "外部のスキルが前提",
+   "to": "状態、遷移、契機を一覧にし、どの状態からも出口があるか、起こり得るのに書かれていない契機が無いかを1つずつ見る。"
+  },
+  {
+   "file": "ux-subtract/SKILL.md",
+   "was": "d4c74fc6b641e98d",
+   "why": "外部のスキルが前提",
+   "to": "簡素化は、足す前に、やめる・まとめる・そのまま残すの順で検討する。"
+  },
+  {
+   "file": "ux-objects/SKILL.md",
+   "was": "21a0b825549392b9",
+   "why": "外部のスキルが前提",
+   "to": "対象の名前は現場の言葉にそろえ、同じ物に2つの名前が、違う物に1つの名前が付いていないかを確かめる。"
+  },
+  {
+   "file": "ux-observe/SKILL.md",
+   "was": "13c0ff46b2b1c281",
+   "why": "外部のスキルが前提",
+   "to": "聞き取りでは、一度に1つだけ聞き、答えの根拠になる実例を求める。記録や録音の文字起こしは、使ってよいと決まっている物だけを読む。"
+  },
+  {
+   "file": "ux-style/SKILL.md",
+   "was": "0e90bac21f1aefff",
+   "why": "外部のスキルが前提",
+   "to": "ブランドの決まりがあれば、色、書体、余白、部品の形、言葉づかいの5点を先に確かめ、抽出した規則と食い違わないようにする。"
+  },
+  {
+   "file": "ux-render/SKILL.md",
+   "was": "69aacf06c99e798f",
+   "why": "外部のスキルが前提",
+   "to": "直すときは、変える1点と変えない範囲を先に書き、同じ大きさの前後の画像で比べる。"
+  },
+  {
+   "file": "ux-inspect/SKILL.md",
+   "was": "9fd00a5a2ce151d8",
+   "why": "外部のスキルが前提",
+   "to": "画面、図解、スライド、LP などを見るときは、配置、余白、文字の大きさと濃さ、色、日本語の折り返しと言い回し、操作したときの反応を、実際に使う幅で1つずつ見る。動かせる環境では、画像だけで済ませず、実際に操作する。"
+  },
+  {
+   "file": "ux-reference/SKILL.md",
+   "was": "41edefb9a05dda92",
+   "why": "特定のサービスの名前",
+   "to": "description: 先に比較軸を固定。実在するアプリの画面で異業種の解法やエッジケースを比較・照合し、採用しない理由も記録。未参照例は捏造しない。"
+  },
+  {
+   "file": "ux-reference/SKILL.md",
+   "was": "2df1f3c72d775bcb",
+   "why": "内輪の言い方",
+   "to": "# ux-reference（比較軸固定・異業種パターン＆エッジケース照合）"
+  },
+  {
+   "file": "ux-reference/SKILL.md",
+   "was": "b878815775ace426",
+   "why": "特定のサービスの名前",
+   "to": "先に比較軸を固定。実在するアプリの画面で異業種の解法を比較し、採用しない理由も記録。未参照例は捏造しない。"
+  },
+  {
+   "file": "ux-reference/SKILL.md",
+   "was": "0a9a97cf1d090cf3",
+   "why": "内輪の言い方",
+   "to": "フロー設計時（`ux-flow`）は、よく使われているアプリのオンボーディング・空状態・権限不足・取消・再試行等のエッジケース抜け照合にも活用する。"
+  },
+  {
+   "file": "ux-reference/SKILL.md",
+   "was": "f3f68ffdc2a24c35",
+   "why": "外部のスキルが前提",
+   "to": "比べるときは、同じ場面の画面を同じ大きさで並べ、比較軸ごとに違いを書く。画面を集めたサービス、公開されている説明、自分で触った記録のどれを見たかを出典に残す。"
+  },
+  {
+   "file": "ux-flow/SKILL.md",
+   "was": "31d20182933f99a9",
+   "why": "特定のサービスの名前",
+   "to": "確定前に ①`ux-journey` の `mvp` ストーリー全件、②`ux-objects` の `mvp` ライフサイクル操作全件と、項目ごとの決める人・場所（固定なら理由）、③エッジケース 5 種（空状態・権限不足・通信断/途中離脱・取消/戻し・重複/競合）および実在アプリ（`ux-reference`）との照合結果を照合表へまとめ、`ux-mode/scripts/coverage_check.py` を通す（`errors` があれば解消してから下流へ進む）。"
+  },
+  {
+   "file": "ux-mode/SKILL.md",
+   "was": "cd6f884ad6c30f73",
+   "why": "個人名",
+   "to": "description: UX Stack の共通入口。新規、途中参加、既存画面レビュー、ビジュアル造形・視覚QA、AI委任設計、検証、再開で必要な能力と依存関係を選択する。"
+  },
+  {
+   "file": "ux-mode/SKILL.md",
+   "was": "e2f44fa585f5436d",
+   "why": "個人名",
+   "to": "# ux-mode（UX Stack の共通入口）"
+  },
+  {
+   "file": "ux-mode/SKILL.md",
+   "was": "b4c353866fcc88fe",
+   "why": "外部のスキルが前提",
+   "to": "同ディレクトリの `references/principles.md`（判断原則 10 箇条と適用規則の正本）・`references/stack.json`（19 能力契約・12 Playbooks）・`references/guide.md`（経路の条件と、ほかの手段との分担）を参照する。純粋なコード実装・CI・PR 作業は扱わず、UX・体験・ビジュアル設計および視覚 QA の第一入口として動く。"
+  },
+  {
+   "file": "ux-mode/SKILL.md",
+   "was": "8e53b2f3229b2f88",
+   "why": "外部のスキルが前提",
+   "to": "3. `references/guide.md` の条件で `extra` を補い、`scripts/plan.py` で候補を算出するか同じ規則で逆引きする。候補先頭の実行可能な個別スキル（`../ux-<name>/SKILL.md`）だけをオンデマンドで読み込み、手元に専門のスキルがあれば使い、無ければ各スキルの手順だけで進める。実行ごとに再計画する。独立した枝は不足があっても進める。"
+  },
+  {
+   "file": "ux-mode/references/principles.md",
+   "was": "7a358da9d83e914d",
+   "why": "個人名",
+   "to": "# UX Stack の判断原則 10 箇条"
+  },
+  {
+   "file": "ux-mode/references/guide.md",
+   "was": "824a45b9894a02cd",
+   "why": "個人名",
+   "to": "# UX Stack の手引き"
+  },
+  {
+   "file": "ux-mode/references/guide.md",
+   "was": "db73865fcfb74cba",
+   "why": "外部のスキルが前提",
+   "to": "共通の入口が、状況に合う経路と個別スキルを選ぶ。成果どうしの依存、版の管理、変更の伝播を持つ。"
+  },
+  {
+   "file": "ux-mode/references/guide.md",
+   "was": "5ae0b0d0ad4e7baf",
+   "why": "以前の社内の工程表",
+   "to": "- 判断原則は `references/principles.md`、共通の選択規則は `ux-mode/SKILL.md`、出力と最低入力の対応は `references/stack.json`、個々の作業契約は各 `../ux-<name>/SKILL.md` が持つ。`legacy` は、上流から下流への並びを示す 1〜24 の番号で、画面の並び順に使う。"
+  },
+  {
+   "file": "ux-mode/references/guide.md",
+   "was": "56b60ec1bfcedfaa",
+   "why": "社内の道具と製品の名前",
+   "to": "- プロジェクトの事実は案件側に保存し、共通スキルには持ち込まない。画面を集めたサービス、知識ベース、デザインツール、ブラウザ等は資料取得・表現・検査の交換可能な手段。各案件で使える手段を明記する。"
+  },
+  {
+   "file": "ux-mode/references/guide.md",
+   "was": "aa0e05a433de63da",
+   "why": "外部のスキルが前提",
+   "to": "## ほかの手段との役割分担"
+  },
+  {
+   "file": "ux-mode/references/guide.md",
+   "was": "6ac6615e6daf21fe",
+   "why": "外部のスキルが前提",
+   "to": "UX Stack は「知識状態・依存解決・反証の骨格」を担う。調査、モデリング、造形、検収に使える専門のスキルや道具が手元にあれば、組み合わせてよい。無くても、各スキルの手順だけで成り立つ。"
+  },
+  {
+   "file": "ux-mode/references/guide.md",
+   "was": "eca7c4c07afce6c3",
+   "why": "外部のスキルが前提",
+   "to": "| UX スキル | 組み合わせると役立つ手段（どれも必須ではない） |"
+  },
+  {
+   "file": "ux-mode/references/guide.md",
+   "was": "422969145883ec20",
+   "why": "外部のスキルが前提",
+   "to": "| `ux-mode` | UX・デザイン依頼の第一入口。純粋なコード実装・PR 作業は扱わない |"
+  },
+  {
+   "file": "ux-mode/references/guide.md",
+   "was": "0b02f298664c7a40",
+   "why": "外部のスキルが前提",
+   "to": "| `ux-observe` / `ux-actors` / `ux-decision` | 聞き取り、読んでよいと決まっている記録や知識ベース |"
+  },
+  {
+   "file": "ux-mode/references/guide.md",
+   "was": "0607b6af6075dce9",
+   "why": "外部のスキルが前提",
+   "to": "| `ux-model` | 状態遷移図 |"
+  },
+  {
+   "file": "ux-mode/references/guide.md",
+   "was": "c166fa1d434c3ab9",
+   "why": "外部のスキルが前提",
+   "to": "| `ux-subtract` | 業務の棚卸し |"
+  },
+  {
+   "file": "ux-mode/references/guide.md",
+   "was": "7415fc9ab6a935c1",
+   "why": "外部のスキルが前提",
+   "to": "| `ux-objects` | 用語集、ドメインモデル |"
+  },
+  {
+   "file": "ux-mode/references/guide.md",
+   "was": "bc6ee8985a7818cb",
+   "why": "外部のスキルが前提",
+   "to": "| `ux-reference` | 実在するアプリの画面を集めたサービス、比較ボード |"
+  },
+  {
+   "file": "ux-mode/references/guide.md",
+   "was": "017512baa591c188",
+   "why": "外部のスキルが前提",
+   "to": "| `ux-style` / `ux-render` | ブランドの決まり、デザインシステム |"
+  },
+  {
+   "file": "ux-mode/references/guide.md",
+   "was": "79891b29562fbd6a",
+   "why": "外部のスキルが前提",
+   "to": "| `ux-inspect` | 表示と操作の点検表、実際の画面での操作 |"
+  },
+  {
+   "file": "ux-mode/references/guide.md",
+   "was": "e3fd0240faafe1b6",
+   "why": "以前の社内の工程表",
+   "to": "| スキル | 最低入力 | 生成する成果 | 並びの番号 |"
+  },
+  {
+   "file": "ux-mode/references/stack.json",
+   "was": "8c46d70fa967bc03",
+   "why": "特定のサービスの名前",
+   "to": "      \"description\": \"先に比較軸を固定。実在するアプリの画面で異業種の解法を比較し、採用しない理由も記録。未参照例は捏造しない。\""
+  },
+  {
+   "file": "ux-mode/examples/coverage1.json",
+   "was": "7120eae0a5671951",
+   "why": "特定のサービスの名前",
+   "to": "    \"source\": \"架空の例: 承認の流れを持つアプリ 3 つのオンボーディング・差戻し・権限エラー画面\","
+  },
+  {
+   "file": "ux-mode/scripts/coverage_check.py",
+   "was": "33688f8ed9b54a63",
+   "why": "特定のサービスの名前",
+   "to": "    # 5. External app reference check"
+  },
+  {
+   "file": "ux-mode/scripts/check.py",
+   "was": "f564b1bad4d186fa",
+   "why": "社内の出来事に由来する例",
+   "to": "    '名前が範囲に合わない': lambda x: x['name'].update(covers=['点検']),"
+  },
+  {
+   "file": "ux-mode/scripts/check.py",
+   "was": "4c281590434b363c",
+   "why": "社内の出来事に由来する例",
+   "to": "for bad_scope in ([''], ['点検', ''], ['点検', '   '], [123]):"
+  },
+  {
+   "file": "ux-mode/scripts/check.py",
+   "was": "c80ff5e3e6dab321",
+   "why": "社内の出来事に由来する例",
+   "to": "# 申告漏れ: 分類・担当・連絡先・「店長に知らせる」印を固定で書いたのに、どれも申告していない"
+  },
+  {
+   "file": "ux-mode/scripts/check.py",
+   "was": "4dda0d774d4a164c",
+   "why": "社内の出来事に由来する例",
+   "to": "    dict(value='作業の種類 6 つ', found_in='データのファイル', attribute='作業.種類'),"
+  },
+  {
+   "file": "ux-mode/scripts/check.py",
+   "was": "58e7113f92764010",
+   "why": "社内の出来事に由来する例",
+   "to": "    dict(value='整備士 4 人', found_in='画面のコード', attribute='整備士.名前'),"
+  },
+  {
+   "file": "ux-mode/scripts/check.py",
+   "was": "73ac9d7640107287",
+   "why": "社内の出来事に由来する例",
+   "to": "    dict(value='電話の受付 10〜18 時', found_in='画面の文', attribute='連絡先.時間'),"
+  },
+  {
+   "file": "ux-mode/scripts/check.py",
+   "was": "6c02e7245c783e28",
+   "why": "社内の出来事に由来する例",
+   "to": "    dict(value=False, found_in='予約の「店長に知らせる」印', attribute='予約.店長に知らせる'),"
+  },
+  {
+   "file": "ux-mode/scripts/check.py",
+   "was": "840f50d2160a724b",
+   "why": "社内の出来事に由来する例",
+   "to": "    check(coverage_check(accident)['ok'], '試作の前の検査だけなら通る')"
+  }
+ ]
+}

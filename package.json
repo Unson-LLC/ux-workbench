@@ -1,7 +1,7 @@
 {
   "name": "@unson/ux-workbench",
-  "version": "0.1.0",
-  "description": "Lay out UX options as working screens, let a person decide, and hand the decisions back to an AI.",
+  "version": "0.2.0",
+  "description": "See the whole UX process and its artifacts on one board, choose between working screens, and hand the next step to an AI.",
   "type": "module",
   "license": "MIT",
   "author": "Unson LLC",
@@ -34,7 +34,8 @@
     "check:examples": "node bin/ux-workbench.js check examples/bike-shop && node bin/ux-workbench.js check examples/library-desk && node bin/ux-workbench.js check templates/basic",
     "check:private": "node scripts/check-private.js",
     "example": "node bin/ux-workbench.js serve examples/bike-shop",
-    "images": "node scripts/capture-images.js"
+    "images": "node scripts/capture-images.js",
+    "stack:import": "node scripts/stack/import.js"
   },
   "devDependencies": {
     "@playwright/test": "1.66.1"

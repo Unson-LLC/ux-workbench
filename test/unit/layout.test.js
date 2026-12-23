@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { layoutCase } from "../../src/engine/layout.js";
 
-const load = p => JSON.parse(readFileSync(new URL(`../../${p}/case.json`, import.meta.url)));
+const load = p => JSON.parse(readFileSync(new URL(`../../${p}/${p === "examples/library-desk" ? "case" : "board"}.json`, import.meta.url)));
 const overlap = (a, b) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
 
 function sound(data, name) {

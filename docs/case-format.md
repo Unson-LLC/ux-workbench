@@ -1,38 +1,112 @@
-# 案件（case）の形と、道具（engine）の公開API
+# 案件（case）の形と、道具の公開API
 
 この文書が、案件を書く人（人とAI）と、組み立て済みHTMLを取り込む埋め込み先の、両方の正本です。
-埋め込みの通信は [embedding.md](embedding.md) に分けています。
+埋め込みの通信は [embedding.md](embedding.md)、UX Stack の中身と取り込み方は [ux-stack.md](ux-stack.md) に分けています。
 
 ## 1. ファイル構成
 
 ```text
 bin/ux-workbench.js        CLI の入口
-src/engine/                ブラウザで動く道具本体。題材を一切知らない
-  engine.js                作業面、カメラ、問い、判断、描画
-  layout.js                案件から配置を計算する（DOMを使わない）
-  model.js                 判断の検査、条件の評価、つながりの確認、書き出し（DOMを使わない）
-  adapters.js              保存先（local / host）
-  engine.css  shell.html
-src/cli/                   init / check / build / serve
+skills/ux-*/               UX Stack。能力19、経路12、判断原則、検査の唯一の正本。画面もここから読む
+skills/ux-workbench/       案件を作るAI向けの手引き
+src/board/                 ブラウザで動く盤面。題材を一切知らない
+  plan.js  checks.js       UX Stack の Python と同じ計算（試験で一致を確かめる）
+  work.js                  案件の状態、変更の影響、依頼文、取り込み、検査（DOMを使わない）
+  views.js                 成果物の見せ方
+  options.js               画面案の工程
+  app.js  store.js         盤面と操作、ブラウザ内の保存
+  shapes.json              成果ごとの、書き方の見本
+  labels.ja.json           日本語の名前
+src/engine/                0.1 の形の案件を開く道具と、共通の部品（判断、保存先）
+src/cli/                   init / check / build / serve / import / skills / upgrade
 src/index.js               Node から使う公開API
+scripts/stack/             UX Stack の取り込みと、公開用に直す決まり
 templates/basic/           init のひな形
-examples/<name>/           見本の案件
-skills/ux-workbench/       AI向けの手引き
+examples/<name>/           見本の案件（bike-shop はいまの形、library-desk は 0.1 の形）
 ```
 
 案件は1フォルダです。
 
 ```text
 my-case/
-  case.json                事実、範囲、問いと案、仕事の流れ、確認の規則、版
-  screen.js                案の画面を描く関数と操作
-  screen.css               案の画面の見た目
+  case.json                経路と、成果物の版
+  assets/                  省略可。成果物が使う画像と HTML
+  board.json               省略可。画面案。事実、範囲、問いと案
+  screen.js  screen.css    board.json があるとき必須。案の画面
 ```
 
 `ux-workbench build my-case -o out.html` が、道具と案件を1つのHTMLにまとめます。
 出来たHTMLは外部と通信しません（CSPでも止めています）。
 
-## 2. case.json
+## 2. case.json（盤面）
+
+知らない項目は `check` がエラーにします。文字列はただの文字として描かれ、HTMLは効きません。
+
+```jsonc
+{
+  "schema": "uxw.case/2",
+  "id": "bike-shop",               // 保存の単位。英小文字・数字・ハイフン、40文字まで
+  "version": "2",                  // 文字列。成果物か画面案を変えたら上げる
+  "title": "予約の変更",
+  "routes": ["redesign"],          // UX Stack の経路。1つ以上
+  "extra": { "flow": ["authority"] },   // 省略可。この案件だけ、先に要る成果を足す
+  "extraReason": "…",              // extra があるとき必須
+  "memo": { "states": "…" },       // 省略可。成果 → 人のメモ
+  "artifacts": {
+    "states": {                    // 鍵は UX Stack の成果の名前
+      "versions": [{               // 古い版から順。消さずに足す
+        "v": 1,
+        "at": "2026-12-16",
+        "by": { "kind": "ai", "name": "AI（下書き）" },   // human / ai / tool
+        "state": "Hypothesis",
+        "content": { "view": "states", "…": "…" },
+        "inputs": { "evidence": 1 },   // 使った成果と、その版
+        "basis": ["何をもとにしたか"],
+        "overturn": ["これが違えば覆る"],
+        "open": ["分かっていないこと"],
+        "check": "どう確かめたか"
+      }]
+    }
+  }
+}
+```
+
+`inputs` から後は省けます（空とみなします）。
+
+### 2.1 状態
+
+| `state` | 意味 |
+|---|---|
+| `Verified` | 実物や現場で確かめた。または本人が決めた |
+| `Valid` | 記録や中身と照らした。実際に使って確かめてはいない |
+| `Hypothesis` | 下書き。まだ人が確かめていない |
+| `Unknown` | 分からない所が残っていて、使えない |
+
+- **`Stale`（古い）は書きません。** `inputs` の版が、いまの版と違うときに、道具が計算します。影響は下流へ順に伝わります。
+- AIか道具が作った物を `Verified` にできるのは、人が実物で確かめたとき（`verdict`）だけです。
+- 人の判断は `verdict: { "verdict": "proved" | "read" | "wrong", "why", "at", "by" }` に入ります。`by.kind` は `human` だけです。`wrong` のときは `rejected: true` が付きます。
+
+### 2.2 中身（content）
+
+`view` が見せ方です。成果ごとの書き方の見本は [src/board/shapes.json](../src/board/shapes.json) にあり、AIへの依頼文にも同じ物が入ります。
+
+| `view` | 使う成果 |
+|---|---|
+| `brief` `facts` `roles` `states` `rules` `target` `compare` `authority` | 依頼、事実、関わる人、業務と状態、判断の規則、目的、減らす仕事、任せ方 |
+| `experience` `objects` `ia` `flow` `content` `tokens` `issues` | 体験、扱う対象、構造と入口、流れ、載せる中身、見た目の決まり、点検 |
+| `gallery` | 画面の画像の並び。`images[].asset` は `assets/` の中のファイル名 |
+| `decisions` | 決めたこと。`choices` に画面案の判断、`ledger` に決めたことの扱い |
+| `live` | `screen.js` の触れる画面。`show` は `base`（いまの画面）か `result`（決まった形） |
+| `html` | `file` に `assets/` のHTML。`sandbox` を付けた枠の中で動く |
+| `markdown` `json` `link` `image` | どの成果にも使える |
+
+`experience`、`objects`、`flow` がそろうと網羅の検査が、`mock` があると見せる前の検査が動きます。見つけた抜けは、その成果物の場所と一緒に「見落とし」に出ます。抜けは `check` のエラーにはなりません。
+UX Stack の検査に渡す照合表は、成果物の中身から道具が作ります。二重に書く必要はありません。
+
+## 3. board.json（画面案）
+
+画面の案を触って選ぶ工程です。形は 0.1 の `case.json`（`uxw.case/1`）と同じで、選んだ結果は成果物「決めたこと」（`decisions`）の `choices` に入ります。
+`board.json` の `id` と `version` は、画面案だけのものです。
 
 知らない項目は `check` がエラーにします（書き間違いを見つけるため）。
 文字列はすべてただの文字として描かれます。HTMLは効きません。`\n` は、仕事の流れの箱の中でだけ改行になります。
@@ -70,13 +144,13 @@ my-case/
     "in": true                     // AIの案。true=今回、false=あとで
   }],
 
-  "questions": [ /* 2.1 */ ],
+  "questions": [ /* 3.1 */ ],
   "base":   { "title": "いまの画面", "line": "…", "frame": "phone" },
   "result": {
     "title": "決まった形",
     "screens": [{ "id": "pick", "line": "日時を選ぶとき", "frame": "phone" }]
   },
-  "rules": [ /* 2.3 */ ]
+  "rules": [ /* 3.3 */ ]
 }
 ```
 
@@ -90,7 +164,7 @@ my-case/
 `id` はどれも `^[a-z][a-z0-9-]{0,39}$`。問いの `id` に
 `all` `up` `down` `fact` `scope` `base` `res` は使えません。
 
-### 2.1 問いと案
+### 3.1 問いと案
 
 並び順がそのまま番号です。上流（仕事の形を決める問い）を先に、下流（画面を決める問い）を後に書きます。
 
@@ -143,7 +217,7 @@ my-case/
 
 下流の問いは `"frame": "phone"` のように枠の名前を持ちます。画面は `screen.js` の `render()` が描きます。
 
-### 2.2 条件
+### 3.2 条件
 
 `skip.when` と `rules[].when` で同じ書き方をします。書いた項目がすべて成り立つとき真です。
 
@@ -156,7 +230,7 @@ my-case/
 | `{ "fact": { "pass": "wrong" } }` | `right` 合っている / `wrong` 違う / `open` 人の判断なし |
 | `{ "any": [ … ] }` `{ "all": [ … ] }` `{ "not": … }` | 組み合わせ |
 
-### 2.3 確認の規則
+### 3.3 確認の規則
 
 ```jsonc
 { "when": { "pick": { "who": ["ok", "mix"] }, "scope": { "reply": false } },
@@ -166,7 +240,7 @@ my-case/
 `{who}` は、その問いで決めた案の名前に置き換わります。
 案の `needs` が仮説のまま、または「違う」とされたときの確認は、道具が自動で出すので書きません。
 
-## 3. screen.js
+## 4. screen.js
 
 普通のスクリプトとして読み込まれます（`import` / `export` は使えません）。`defineScreen` を1回呼びます。
 
@@ -223,9 +297,10 @@ UXWorkbench.defineScreen({
 **screen.css** のセレクタは `.screen`（画面）か `.card`（上流のカード）から始めます。枠の名前は `.screen[data-frame="pc"]` で選べます。
 道具のクラスは `uxw-` で始まります。画像は `data:` で埋め込みます。
 
-## 4. 判断（decisions）
+## 5. 判断（decisions）
 
-人が決めたことだけが入ります。保存、書き出し、埋め込みで同じ形です。
+画面案で人が決めたことだけが入ります。0.1 の形の案件では、これがそのまま保存、書き出し、埋め込みの形です。
+いまの形では、`pick` から `scope` までが「決めたこと」の `content.choices` に入ります。
 
 ```jsonc
 {
@@ -244,7 +319,39 @@ UXWorkbench.defineScreen({
 判断のないものは鍵ごと入りません。JSONで256KBまで。
 案件の版が変わって、なくなった案などへの判断は、読み込むときに外し、その件数を画面に出します。
 
-## 5. 公開API
+## 6. 変更（work）
+
+画面で入れた変更です。組み立てた案件からの違いだけを持ち、保存、書き出し、埋め込みで同じ形です。
+
+```jsonc
+{
+  "schema": "uxw.work/1",
+  "caseId": "bike-shop",
+  "caseVersion": "2",
+  "routes": ["redesign"],                    // 経路を変えたときだけ
+  "artifacts": { "states": { "versions": [ /* 2 と同じ */ ] } },   // 変えた成果物だけ。版は全部
+  "from": { "states": "1a2b3c4d" },          // 変える前の中身の印。中は解釈しない
+  "memo": { "states": "…" }
+}
+```
+
+- JSONで2MBまで。
+- 案件の側が新しくなっていたら、その成果物は案件の物を使います。外した変更は画面に知らせ、写せます。
+- `ux-workbench import 変更.json my-case` で、案件のフォルダへ戻せます。
+- 0.1 の判断（`uxw.decisions/1`）も、同じ `id` の案件で読み込めます。
+
+## 7. AIへの依頼と、戻り（result）
+
+「AIに渡す」は、使う能力の手順、入力の版、足りない物、完了条件、返し方を1つの文にします。戻りは次の形です。Markdown だけでも受け取れます。
+
+```jsonc
+{ "schema": "uxw.result/1", "artifact": "context", "content": { "view": "roles", "…": "…" },
+  "basis": ["…"], "inputs": { "evidence": 1 }, "overturn": ["…"], "open": ["…"] }
+```
+
+AIが `state` を書いてきても使いません。戻りは必ず `Hypothesis` で入ります。
+
+## 8. 公開API
 
 ### ブラウザ（組み立て済みHTMLの中）
 
@@ -260,14 +367,16 @@ UXWorkbench.defineScreen({
 ### Node
 
 ```js
-import { checkCase, buildCase, validateDecisions } from "@unson/ux-workbench";
+import { checkCase, buildCase, validateWork, validateDecisions } from "@unson/ux-workbench";
 
-const { errors, warnings, case: data } = await checkCase("my-case");
+const { errors, warnings, case: data, gaps, next } = await checkCase("my-case");
 const { html, case: built } = await buildCase("my-case");   // 検査に落ちると例外
-const { ok, errors: why } = validateDecisions(value, { caseId: "bike-shop", caseData: data });
+const work = validateWork(value, { caseId: "bike-shop" });  // { ok, errors }
+const old = validateDecisions(value, { caseId: "bike-shop", caseData: data });   // 0.1 の形の案件
 ```
 
-`validateDecisions` は、埋め込み先が受け取った判断を、形、大きさ、案件IDで検査するためのものです。`caseData` を渡すと、問いや案の id があるかも見ます。
+`validateWork` と `validateDecisions` は、埋め込み先が受け取った物を、形、大きさ、案件IDで検査するためのものです。
+`gaps` と `next` は、いまの形の案件だけにあります。
 
 ### CLI
 
@@ -276,6 +385,15 @@ ux-workbench init <dir>
 ux-workbench check <dir>
 ux-workbench build <dir> -o out.html
 ux-workbench serve <dir> [--port 4173]      127.0.0.1 だけで待つ
+ux-workbench import <変更.json> <dir>       画面で書き出した変更を、案件に入れる
+ux-workbench skills <dir>                   UX Stack と手引きのスキルを写す。上書きしない
+ux-workbench upgrade <旧> <新> [--decisions 判断.json]
 ```
 
 終了コードは、成功 0、検査や組み立ての失敗 1、使い方の誤り 2。
+
+## 9. 0.1 の形の案件（uxw.case/1）
+
+`case.json` の `schema` が `uxw.case/1` の案件は、0.1 と同じ画面で、同じ `uxw.decisions/1` を保存します。何も直さずに `check` `build` `serve` が使えます。
+
+`ux-workbench upgrade 旧 新` は、書いてあることだけを移します。事実、いまの画面、決めたことの3つが、どれも仮説（`Hypothesis`）として入ります。ほかの成果物は作りません。元のフォルダは変えません。

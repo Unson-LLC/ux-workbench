@@ -3,6 +3,7 @@ import { test as base, expect } from "@playwright/test";
 import { createServer } from "node:http";
 import { fileURLToPath } from "node:url";
 import { buildCase } from "../../src/index.js";
+import { legacyCase } from "../legacy.js";
 
 const root = fileURLToPath(new URL("../../", import.meta.url));
 
@@ -36,7 +37,8 @@ host.open = id => { frame?.remove(); frame = document.createElement("iframe"); f
 export const test = base.extend({
   site: [async ({}, use) => {
     const pages = { "/host": HOST };
-    for (const [path, dir] of [["/bike-shop", "examples/bike-shop"], ["/library-desk", "examples/library-desk"], ["/my-case", "templates/basic"]]) pages[path] = (await buildCase(root + dir)).html;
+    // 0.1 の形の3つと、いまの形の2つ（/board は見本、/start はひな形）
+    for (const [path, dir] of [["/bike-shop", await legacyCase("examples/bike-shop")], ["/library-desk", root + "examples/library-desk"], ["/my-case", await legacyCase("templates/basic")], ["/board", root + "examples/bike-shop"], ["/start", root + "templates/basic"]]) pages[path] = (await buildCase(dir)).html;
     const server = createServer((q, r) => { const body = pages[q.url]; r.writeHead(body ? 200 : 404, { "content-type": "text/html; charset=utf-8" }).end(body); });
     await new Promise(done => server.listen(0, "127.0.0.1", done));
     await use({ url: `http://127.0.0.1:${server.address().port}`, pages });
@@ -47,7 +49,7 @@ export const test = base.extend({
     const problems = [];
     page.on("console", m => { if (["error", "warning"].includes(m.type())) problems.push(m.text()); });
     page.on("pageerror", e => problems.push(String(e)));
-    page.on("request", r => { if (!r.url().startsWith(site.url) && !r.url().startsWith("data:")) problems.push("外部の読み込み: " + r.url()); });
+    page.on("request", r => { if (!r.url().startsWith(site.url) && !/^(data|blob):/.test(r.url())) problems.push("外部の読み込み: " + r.url()); });
     const watch = { problems };
     await use(watch);
     expect(watch.problems).toEqual([]);
