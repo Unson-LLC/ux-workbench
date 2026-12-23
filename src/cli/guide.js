@@ -64,8 +64,8 @@ export function lapEnd(S, c) {
     const asks = lapAsks(c).filter(a => !a.answer).length, options = c.board.questions[0].options.map(o => o.name);
     return `できた物: ${quoted(S.stack.playbooks[S.lap].goals.filter(k => k !== "decisions").map(S.name))}の下書きと、触れる案${options.length}個（${options.join("、")}）。\nまだ仮説: 全部。気づいた見落としの候補は「${lapOf(c).missed[0]?.text ?? ""}」。\n次: あなたが、画面で${asks ? `${asks}つの問いに答え、` : ""}案を触って1つ選ぶ。選ぶと、渡せる1枚がすぐ画面に出る。ここに戻るのは、深めたいときだけでよい。`;
   }
-  const s = sheetOf(S, c), next = thinOf(S, c).list[0];
-  return `できた物: 渡せる1枚。選んだ案は「${s.chosen.name}」（あなたが決めた）。\nまだ仮説: ${s.guesses.slice(0, 2).map(g => g.text).join("、")}${s.guesses.length > 2 ? ` ほか${s.guesses.length - 2}` : ""}。\n次に深めるなら: ${next ? `${S.phaseOf(next.key) + 1}段目「${S.phases[S.phaseOf(next.key)].name}」の「${S.name(next.key)}」。${next.why}` : "残っていない"}`;
+  const s = sheetOf(S, c), open = s.guesses.filter(g => !g.told), told = s.guesses.length - open.length, next = thinOf(S, c).list[0];
+  return `できた物: 渡せる1枚。選んだ案は「${s.chosen.name}」（あなたが決めた）。\nまだ仮説: ${open.slice(0, 2).map(g => g.text).join("、") || "無い"}${open.length > 2 ? ` ほか${open.length - 2}` : ""}。${told ? `\n頼んだ人の答えだけで、現場では確かめていない物: ${told}件。` : ""}\n次に深めるなら: ${next ? `${S.phaseOf(next.key) + 1}段目「${S.phases[S.phaseOf(next.key)].name}」の「${S.name(next.key)}」。${next.why}` : "残っていない"}`;
 }
 /** 1つ入れた後。段階の切れ目か、人の番になったときだけ言う。同じ段階の途中では何も言わない。 */
 export function sayAfter(S, c, key) {

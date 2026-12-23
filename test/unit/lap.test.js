@@ -12,6 +12,7 @@ import { serveCase } from "../../src/cli/serve.js";
 import { connectInfo } from "../../src/cli/connect.js";
 import { checkDraft } from "../../src/cli/draft.js";
 import { updateFolder } from "../../src/cli/folder.js";
+import { lapEnd } from "../../src/cli/guide.js";
 import { putTag, readTag } from "../../src/cli/presence.js";
 import { addVersion, answerAsk, clone, judge, latest, pickOption, reviseDecisions, review } from "../../src/board/work.js";
 import { loadStack } from "../../src/board/stack.js";
@@ -69,6 +70,14 @@ test("1枚は、推測と答えの無い問いを仮説として出し、薄い�
   // 選んだ後に元の事実が変わったら、1枚に出す
   assert.deepEqual(s.moved, []); const later = clone(c), ev = latest(later, "evidence"); addVersion(S, later, "evidence", { content: { ...ev.content, facts: ev.content.facts.filter(f => f.kind !== "guess") }, by: me }); assert.deepEqual(sheetOf(S, later).moved, ["事実"]); assert.match(sheetText(sheetOf(S, later)), /選んだ後に、「事実」が変わった/); assert.ok(!sheetOf(S, later).guesses.some(g => g.key));
   assert.equal(review(S, { ...c, routes: ["first-lap", "redesign"] }).needed.has("flow"), true); assert.ok(latest(c, "decisions"));
+});
+
+test("頼んだ人が答えた推測は、答えとして出し、確かめたことにはしない", async t => {
+  const { dir, ai } = await lap(t), d = draft(); d.questions[1].about = ["E2"]; const bad = draft(); bad.questions[1].about = ["E1"]; assert.match((await ai("draft_first_lap", bad)).error, /about の E1/); delete bad.questions[1].about; assert.ok((await ai("draft_first_lap", bad)).error);
+  assert.equal((await ai("draft_first_lap", d)).error, undefined); const c = (await checkCase(dir)).case, about = () => sheetOf(S, c).guesses.find(g => /自分の電話/.test(g.text)); reviseDecisions(S, c, pickOption("way", "send"), me);
+  assert.equal(about().key, true); answerAsk(S, c, "target", "q2", "分からない", me); assert.equal(about().key, true);
+  c.asks.target.find(a => a.id === "q2").answer.text = "見られる"; assert.deepEqual([about().key, about().told, about().note], [undefined, true, "頼んだ人は「見られる」と答えた。現場ではまだ確かめていない"]); assert.match(sheetText(sheetOf(S, c)), /現場ではまだ確かめていない/);
+  assert.equal(latest(c, "evidence").content.facts[1].kind, "guess"); assert.match(thinOf(S, c).list.find(x => x.key === "evidence").why, /1件は、頼んだ人の答えだけ/); assert.match(lapEnd(S, c), /現場では確かめていない物: 1件/); assert.ok(!/まだ仮説:.*自分の電話/.test(lapEnd(S, c)));
 });
 
 test("つなぎ方は1行で、AIがいる間だけ札が出る。画面が開いていれば同じURLを返す", async t => {

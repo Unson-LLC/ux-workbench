@@ -2,7 +2,7 @@
 
 書き方は [Keep a Changelog](https://keepachangelog.com/ja/1.1.0/)、版の付け方は [Semantic Versioning](https://semver.org/lang/ja/) に沿います。
 
-## [未公開]
+## [0.4.0] - 2026-12-23
 
 ### 追加
 
@@ -23,6 +23,7 @@
 - 道のりの番号は、使わない段階も数えた通し番号にした。画面と会話で同じ番号になる
 - `mcp` に、まだ無いフォルダを渡せる。会話で困りごとと材料をもらってから、案件を作る
 - `open_screen` は、もう画面が開いていれば、そのURLを返す
+- 0.1 の形の案件 `library-desk` を、見本から試験用の場所（`test/cases-0.1`）へ移した。配布物には入らない
 - 案件フォルダに、開いている間だけ `.uxw-ai.json` と `.uxw-screen.json` を置く
 
 ### 移り方

@@ -4,7 +4,7 @@ import { esc } from "./views.js";
 
 const FLOW_STEP = 70;
 /** current() は、いま見せている { board, d }。d は uxw.decisions/1 の判断。 */
-export function createOptions({ screen, current }) {
+export function createOptions({ screen, current, fell = () => false }) {
   const views = new Map(), broken = '<div class="broken">この画面は描けませんでした</div>';
   const at = () => { const { board, d } = current(); return { index: indexCase(board), board, d }; };
   function guard(what, fn, fallback) { try { return fn(); } catch (error) { console.error(`screen.js の ${what} で失敗しました`, error); return fallback; } }
@@ -75,7 +75,7 @@ export function createOptions({ screen, current }) {
     return `<div class="qh"><h3>${esc(q.title)}</h3><span class="${chosen && !skip ? "is-go" : ""}">${skip ? esc(q.skip.text) : chosen ? index.options.get(`${id}.${chosen}`).letter + "に決定" : "まだ決めていない"}</span><button class="tx" data-do="oask" data-v="${id}">${d.ask[id] ? "依頼を直す" : "別の案を頼む"}</button></div>${d.ask[id] ? `<p class="memo">${esc(d.ask[id])}</p>` : ""}
       <div class="opts" style="gap:32px ${gap}px">${q.current ? `<article class="opt" style="width:${360 * scale}px"><header><b>いま</b></header>${body(null)}<p>${esc(q.current.line)}</p></article>` : ""}${q.options.map((o, i) => {
         const key = `${q.id}.${o.id}`, yes = chosen === o.id, no = !!d.no[key], needs = up ? needsLine(index, d, o) : null;
-        return `<article class="opt ${yes ? "is-yes" : ""} ${no ? "is-no" : ""}" style="width:${f.width * scale}px" data-opt="${key}"><header><b>${letter(i)}　${esc(o.name)}</b>${o.recommended ? "<small>AIの推薦</small>" : ""}</header>${body(o)}<p>${esc(o.line)}</p>${up ? `<p class="nt ${needs.warn ? "is-warn" : ""}">${esc(needs.text)}</p>` : `<p class="nt" data-note="${key}"></p>`}<div class="acts"><button class="pri" data-do="pick" data-q="${q.id}" data-v="${o.id}">${yes ? "決定を取り消す" : "これにする"}</button>${yes ? "" : `<button data-do="out" data-v="${key}">${no ? "戻す" : "外す"}</button>`}<button data-do="omemo" data-v="${key}">メモ</button>${yes ? `<button data-do="owhy" data-v="${q.id}">${d.why?.[q.id] ? "理由を直す" : "理由を書く"}</button>` : ""}</div>${yes && d.why?.[q.id] ? `<p class="memo">理由：${esc(d.why[q.id])}</p>` : ""}${memoOf(d, key)}</article>`;
+        return `<article class="opt ${yes ? "is-yes" : ""} ${no ? "is-no" : ""}" style="width:${f.width * scale}px" data-opt="${key}"><header><b>${letter(i)}　${esc(o.name)}</b>${o.recommended ? `<small>${fell(q.id, o.id) ? "答えの前の推薦" : "AIの推薦"}</small>` : ""}</header>${body(o)}<p>${esc(o.line)}</p>${up ? `<p class="nt ${needs.warn ? "is-warn" : ""}">${esc(needs.text)}</p>` : `<p class="nt" data-note="${key}"></p>`}<div class="acts"><button class="pri" data-do="pick" data-q="${q.id}" data-v="${o.id}">${yes ? "決定を取り消す" : "これにする"}</button>${yes ? "" : `<button data-do="out" data-v="${key}">${no ? "戻す" : "外す"}</button>`}<button data-do="omemo" data-v="${key}">メモ</button>${yes ? `<button data-do="owhy" data-v="${q.id}">${d.why?.[q.id] ? "理由を直す" : "理由を書く"}</button>` : ""}</div>${yes && d.why?.[q.id] ? `<p class="memo">理由：${esc(d.why[q.id])}</p>` : ""}${memoOf(d, key)}</article>`;
       }).join("")}</div>`;
   }
   const pair = (kind, id, now, list) => `<div class="acts">${list.map(([v, t]) => `<button aria-pressed="${now === !!v}" data-do="${kind}" data-q="${id}" data-v="${v}">${t}</button>`).join("")}</div>`;

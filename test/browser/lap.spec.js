@@ -14,6 +14,17 @@ const test = base.extend({ entry: async ({ page }, use) => {
   await page.goto(s.url); await use({ parent, url: s.url, f: page.frameLocator("iframe") }); await page.close(); await s.close(); await rm(parent, { recursive: true }); expect(problems).toEqual([]);
 } });
 
+test("1280×800: 案の画面を下まで見ながら選べて、答えで崩れた推薦は印が変わる", async ({ page, entry: { f } }) => {
+  await page.setViewportSize({ width: 1280, height: 800 }); await page.locator("[data-sample=lap]").click(); await f.locator("[data-do=lap-answer]").click(); await expect(f.locator(".tg")).toHaveText("AIの推薦"); await expect(f.locator('[data-opt="send"] [data-do=lap-pick]')).toBeInViewport({ ratio: 1 });
+  await f.locator('[data-lap="ask"]').click(); await f.locator('[data-v="迎えの直前"]').click(); await f.locator('[data-v="手が空いたときだけ"]').click(); await f.locator("[data-do=lap-answer]").click(); await expect(f.locator(".tg")).toHaveText("答えの前の推薦");
+  await f.locator("#road").evaluate(r => { const e = r.querySelector(".op-s"); r.scrollTop += e.getBoundingClientRect().bottom - r.getBoundingClientRect().bottom + 4; });
+  for (const id of ["send", "agree", "soon"]) { await expect(f.locator(`[data-opt="${id}"] [data-do=lap-pick]`)).toBeInViewport({ ratio: 1 }); await expect(f.locator(`[data-opt="${id}"] .op-s`)).toBeInViewport({ ratio: .99 }); }
+  const [bar, screen] = await Promise.all([f.locator(".op header").first().boundingBox(), f.locator(".op-s").first().boundingBox()]); expect(bar.y + bar.height).toBeLessThanOrEqual(screen.y + 1);
+  await f.locator('[data-opt="send"] [data-value="17:00"]').click(); await f.locator('[data-opt="send"] [data-go="sent"]').click(); await expect(f.locator('[data-opt="send"] .big')).toHaveText("17:00 に変更");
+  await f.locator('[data-opt="soon"] [data-do=lap-pick]').click(); await expect(f.locator(".sh-g li", { hasText: "先生は、夕方でも" })).toContainText("頼んだ人は「手が空いたときだけ」と答えた。現場ではまだ確かめていない"); await expect(f.locator(".sh-g li", { hasText: "先生は、夕方でも" }).locator(".is-key")).toHaveCount(0);
+  const tops = await f.locator(".sh-w li b").evaluateAll(l => l.map(e => e.getBoundingClientRect().top)); expect(new Set(tops).size).toBe(1);
+});
+
 for (const [width, height] of [[1440, 900], [390, 844]]) {
   test(`見本: AI無しで、問い、案、1枚、深める所まで行ける ${width}px`, async ({ page, entry: { parent, f } }) => {
     const sound = async () => { await page.waitForTimeout(120); expect(await f.locator("body").evaluate(geometry)).toEqual([]); };

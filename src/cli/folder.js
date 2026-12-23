@@ -27,7 +27,7 @@ export async function readFolder(dir) {
   await stayInside(dir);
   const checked = await checkCase(dir);
   if (checked.errors.length) throw refuse("invalid", `案件の検査に落ちました\n${list(checked.errors)}`);
-  if (checked.case.schema !== WORKBENCH_SCHEMA) throw refuse("invalid", "0.1 の形の案件です。先に npx @unson/ux-workbench upgrade で移してください");
+  if (checked.case.schema !== WORKBENCH_SCHEMA) throw refuse("invalid", "0.1 の形の案件です。先に npx @unson/ux-workbench upgrade <いまの場所> <新しい場所> で移してください。元のフォルダは変わりません");
   return { ...checked, S: loadStack(), revision: digest(checked.files["case.json"], checked.files["board.json"]) };
 }
 

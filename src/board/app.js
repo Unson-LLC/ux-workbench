@@ -3,7 +3,7 @@ import { readStack, review, impactOf, latest, clone, judge, keepAsIs, reviseDeci
 import { esc, drawContent, drawMicro } from "./views.js";
 import { createOptions } from "./options.js";
 import { roadView } from "./road.js";
-import { LAP_ITEM, LAP_QUESTION, connectView, lapAsks, lapOf, lapPick, lapStep, lapView, sheetOf, sheetText, thinOf } from "./lap.js";
+import { LAP_ITEM, LAP_QUESTION, brokenBy, connectView, lapAsks, lapOf, lapPick, lapStep, lapView, sheetOf, sheetText, thinOf } from "./lap.js";
 import { storeAdapter } from "./store.js";
 import { hostAdapter, createSaver } from "../engine/adapters.js";
 import { factState, picked, skipped } from "../engine/model.js";
@@ -105,7 +105,7 @@ function start() {
     return ok;
   }
 
-  const options = createOptions({ screen, current: () => ({ board: c.board, d: decisionsOf(c, optionsOf ?? undefined) ?? decisionsOf(c, { view: "decisions" }) }) });
+  const options = createOptions({ screen, fell: (q, o) => q === LAP_QUESTION && !!lapOf(c) && brokenBy(c, o).length > 0, current: () => ({ board: c.board, d: decisionsOf(c, optionsOf ?? undefined) ?? decisionsOf(c, { view: "decisions" }) }) });
 
   /* ───── 数え方。上の帯と同じく、いまの経路で使う物を数え、使わない物は添える ───── */
   const counted = keys => { const used = keys.filter(k => r.needed.has(k)).length, rest = keys.length - used; return { used, rest, text: used ? `${used}件${rest ? `（ほかに、この経路で使わない${rest}件）` : ""}` : `この経路で使わない${rest}件` }; };
@@ -216,7 +216,7 @@ function start() {
   function drawLap({ top = false } = {}) {
     const el = $("#road"), from = document.activeElement, draft = from?.dataset?.draft, sel = draft && [from.selectionStart, from.selectionEnd]; if (open) return;
     const pad = narrow() ? 24 : innerWidth <= 1180 ? 40 : 80, step = lapStep(c, lapAt);
-    el.innerHTML = lapView({ S, c, step, drafts, link, aiTab, live: adapter.live === true, locked: locked(), small: narrow(), width: Math.min(1320, innerWidth - pad), home: link?.home === true, asset: name => urls.get(name) ?? null, screen: (id, scale) => options.live(id, scale) });
+    el.innerHTML = lapView({ S, c, step, drafts, link, aiTab, live: adapter.live === true, locked: locked(), small: narrow(), width: Math.min(1320, innerWidth - pad), height: el.clientHeight, home: link?.home === true, asset: name => urls.get(name) ?? null, screen: (id, scale) => options.live(id, scale) });
     if ($("[data-live]", el)) options.paint(el);
     const back = draft && $(`[data-draft="${CSS.escape(draft)}"]`, el); if (back) { back.focus({ preventScroll: true }); back.setSelectionRange(...sel); }
     if (top) { el.scrollTop = 0; if (narrow()) scrollTo(0, 0); $("h1", el)?.focus({ preventScroll: true }); }

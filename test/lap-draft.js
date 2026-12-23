@@ -7,8 +7,8 @@ export const draft = (more = {}) => structuredClone({
   unseen: ["電話の記録"], now: [{ caption: "電話を受けて、板に書く" }], target: { who: "夕方の先生", outcome: "手を止めずに変更を受け取れる", measures: ["止まった回数"] },
   missed: [{ text: "迎えに来る人が変わる日がある", why: "引き渡してよいか、先生が迷う", source: "材料には無い。一般に起きること" }],
   questions: [
-    { text: "変更は、いつ分かりますか", why: "直前なら合わない案がある", choices: [{ text: "前の日まで" }, { text: "迎えの直前", breaks: [{ id: "send", why: "先生が見る前に着く" }] }] },
-    { text: "先生は画面を見られますか", choices: [{ text: "見られる" }, { text: "見られない", breaks: [{ id: "soon", why: "知らせに気づかない" }] }] }],
+    { text: "変更は、いつ分かりますか", why: "直前なら合わない案がある", about: [], choices: [{ text: "前の日まで" }, { text: "迎えの直前", breaks: [{ id: "send", why: "先生が見る前に着く" }] }] },
+    { text: "先生は画面を見られますか", about: [], choices: [{ text: "見られる" }, { text: "見られない", breaks: [{ id: "soon", why: "知らせに気づかない" }] }] }],
   title: "変更をどう伝えてもらうか", frame: "phone",
   options: [
     { id: "send", name: "時刻を送る", idea: "保護者が新しい時刻を選んで送り、先生は後で一覧を見る", gain: "電話が鳴らない", lose: "先生が見る前に着くと、保護者を待たせる", needs: ["E2"], screens: [

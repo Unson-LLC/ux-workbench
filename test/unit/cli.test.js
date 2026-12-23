@@ -18,7 +18,7 @@ const cli = (...args) => spawnSync(process.execPath, [join(root, "bin/ux-workben
 async function temp(t) { const dir = await mkdtemp(join(tmpdir(), "uxw-")); t.after(() => rm(dir, { recursive: true })); return dir; }
 
 test("見本とひな形は検査を通る", async () => {
-  for (const dir of ["examples/pickup-change", "examples/bike-shop", "examples/library-desk", "templates/basic"]) assert.deepEqual((await checkCase(join(root, dir))).errors, [], dir);
+  for (const dir of ["examples/pickup-change", "examples/bike-shop", "test/cases-0.1/library-desk", "templates/basic"]) assert.deepEqual((await checkCase(join(root, dir))).errors, [], dir);
 });
 
 test("case.json の誤りを見つける", async () => {

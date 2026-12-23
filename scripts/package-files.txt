@@ -16,9 +16,6 @@ examples/bike-shop/board.json
 examples/bike-shop/case.json
 examples/bike-shop/screen.css
 examples/bike-shop/screen.js
-examples/library-desk/case.json
-examples/library-desk/screen.css
-examples/library-desk/screen.js
 examples/pickup-change/board.json
 examples/pickup-change/case.json
 examples/pickup-change/material.md

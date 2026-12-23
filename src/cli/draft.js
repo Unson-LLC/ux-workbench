@@ -20,7 +20,7 @@ export const DRAFT_FULL = object({
   now: { type: "array", minItems: 1, maxItems: 4, description: "いまの画面か、いまのやり方。画像があれば asset にファイル名", items: object({ caption: text("何の画面で、何ができるか", 120), asset: text("案件の assets の中のファイル名", 80) }, ["caption"]) },
   target: object({ who: text("だれが（24文字まで）", 24), outcome: text("どうなるか。「〜できる」の形", 80), measures: texts("うまくいったかの見方。数は書かない", 3, 60) }, ["who", "outcome"]),
   missed: { type: "array", minItems: 1, maxItems: 3, description: "頼んだ人が書いていない、見落としの候補。いちばん大きい物を先に", items: object({ text: text("何を見落としていそうか", 80), why: text("放っておくと、だれに何が起きるか", 120), source: text("材料のどこから言えるか。材料に無ければ「材料には無い。一般に起きること」", 80) }, ["text", "why", "source"]) },
-  questions: { type: "array", maxItems: MAX_ASKS, description: "人にしか分からず、答えで案の良し悪しが変わることだけ。3つまで", items: object({ text: text("1つのことだけを聞く", 60), why: text("答えで何が変わるか", 80), choices: { type: "array", minItems: 2, maxItems: 4, description: "選べる答え", items: object({ text: text("答え", 24), breaks: { type: "array", maxItems: 2, description: "この答えだと、前提が崩れて成り立たない案だけ。要らなくなる、少し損、は入れない。無ければ省く", items: object({ id: text("案の id", 20), why: text("だれに何が起きて、案が使えなくなるか。主語のある1文。例: 先生が了解を押せず、保護者が待ち続ける", 70) }, ["id", "why"]) } }, ["text"]) } }, ["text", "choices"]) },
+  questions: { type: "array", maxItems: MAX_ASKS, description: "人にしか分からず、答えで案の良し悪しが変わることだけ。3つまで", items: object({ text: text("1つのことだけを聞く", 60), why: text("答えで何が変わるか", 80), about: texts("この問いが聞いている、guess の事実の id。案の needs にある推測を聞くなら必ず書く。どれでもなければ空の配列", 4, 8), choices: { type: "array", minItems: 2, maxItems: 4, description: "選べる答え", items: object({ text: text("答え", 24), breaks: { type: "array", maxItems: 2, description: "この答えだと、前提が崩れて成り立たない案だけ。要らなくなる、少し損、は入れない。無ければ省く", items: object({ id: text("案の id", 20), why: text("だれに何が起きて、案が使えなくなるか。主語のある1文。例: 先生が了解を押せず、保護者が待ち続ける", 70) }, ["id", "why"]) } }, ["text"]) } }, ["text", "about", "choices"]) },
   title: text("何を決める比べか。例: お迎えの変更をどう伝えるか", 40), frame: text("phone か pc", 5), accent: text("題材に合う濃い色。#rrggbb", 7), css: { type: "string", maxLength: 3000, description: "足りない見た目だけ。省ける" },
   options: { type: "array", minItems: 2, maxItems: 3, items: object({
     id: text("英小文字", 20), name: text("案の名前", 16), idea: text("考え方。だれが、いつ、何をする形か。ほかの案と違う所", 60), gain: text("得ること", 70), lose: text("失うこと。具体的に", 70), needs: texts("頼っている事実の id", 4, 8),
@@ -44,7 +44,7 @@ export const DRAFT_GUIDE = `目標は、人が10分以内に、見落としに1�
 書くこと
 - facts: 材料にあることは出どころつきで。材料に無い見立ては guess。人数、件数、割合、時間は、材料にある物だけ。
 - missed: この道具の最初の値打ち。「言われてみれば」と思う、この題材だけの話を書く。断る側、受ける側、取り消し、締め切りの後、初めての人、手元に端末が無い人、2人が同時に、のどこで困るかを1つずつ当てはめ、いちばん痛い物を選ぶ。「セキュリティ」「使いやすさ」のような、どこにでも言えることは書かない。
-- questions: 答えが割れ、答えで選ぶ案が変わる物だけ。材料から分かることは聞かない。人が選ぶだけで答えられるようにする。breaks には、その答えだと前提が崩れる案と理由だけを書く（例:「先生は夕方に画面を見られない」なら、先生が了解を押す案は止まる）。その案に関係の無い答えは書かない。
+- questions: 答えが割れ、答えで選ぶ案が変わる物だけ。材料から分かることは聞かない。人が選ぶだけで答えられるようにする。breaks には、その答えだと前提が崩れる案と理由だけを書く（例:「先生は夕方に画面を見られない」なら、先生が了解を押す案は止まる）。その案に関係の無い答えは書かない。about には、その問いで聞いている推測（facts の guess）の id を書く。答えた推測は、1枚で「頼んだ人の答え」として扱う。
 
 案の作り方
 - 考え方を変える。だれがするか（本人、仕組み、受ける側）、いつするか（前もって、その場、後から）、何を無くすかのどれかが違うこと。色や並びだけの違いは案ではない。1つは、画面を減らすか、仕事そのものを無くす案にする。
@@ -109,6 +109,7 @@ export function checkDraft(d, { grounds = "", assets = [], asksLeft = MAX_ASKS }
   // 問い
   if ((d.questions ?? []).length > asksLeft) bad.push(`questions: 人に聞けるのは、あと${asksLeft}つです`);
   for (const [i, q] of (d.questions ?? []).entries()) {
+    for (const f of q.about ?? []) if (d.facts.find(x => x.id === f)?.kind !== "guess") bad.push(`questions[${i}]: about の ${f} は、facts の guess にありません`);
     if (realChoices(q).length < 2) bad.push(`questions[${i}]: 「分からない」のほかに、選べる答えを2つ以上書いてください`);
     if (new Set(q.choices.map(x => x.text)).size !== q.choices.length) bad.push(`questions[${i}]: 同じ答えが並んでいます`);
     for (const x of q.choices) for (const b of x.breaks ?? []) if (!ids.has(b.id)) bad.push(`questions[${i}]: 案 ${b.id} はありません`);
@@ -199,6 +200,7 @@ export function putDraft(S, c, d, { who, assets = [], materialText = "" }) {
   const note = { by, state: "Hypothesis", check: "まだ人が確かめていない" }, sources = [...new Set(d.facts.map(f => f.source))];
   // 本人の言葉は、AIの版でも変えない
   addVersion(S, c, "brief", { ...note, content: { ...(brief ? clone(brief.content) : { view: "brief", quote: "" }), wants: d.wants ?? [], keeps: d.keeps ?? [] }, basis: ["本人の1文", "AIの見立て"], overturn: ["頼んだ人が、違うと言う"] });
+  const before = latest(c, "evidence")?.content.facts ?? [];
   addVersion(S, c, "evidence", { ...note, content: { view: "facts", facts: d.facts.map(({ id, kind, text, source }) => ({ id, kind, text, source })), unseen: d.unseen ?? [] }, basis: sources, overturn: ["材料に書かれていない例外が見つかる"], open: d.unseen ?? [] });
   // 渡された画像は、いまの画面として必ず残す
   const given = brief.content.material?.image, now = given && !d.now.some(n => n.asset) ? d.now.map((n, i) => i ? n : { ...n, asset: given }) : d.now, shots = now.filter(n => n.asset);
@@ -208,6 +210,9 @@ export function putDraft(S, c, d, { who, assets = [], materialText = "" }) {
   if (c.asks?.[LAP_ITEM]) c.asks[LAP_ITEM] = told;
   const asks = addAsks(c, LAP_ITEM, (d.questions ?? []).map(q => ({ text: q.text, why: q.why, choices: realChoices(q).map(x => x.text) })), by);
   const breaks = { ...Object.fromEntries(Object.entries(old?.breaks ?? {}).filter(([id]) => told.some(a => a.id === id))), ...Object.fromEntries(asks.map(a => [a.id, Object.fromEntries(d.questions.find(q => q.text === a.text).choices.map(x => [x.text, Object.fromEntries((x.breaks ?? []).map(b => [b.id, b.why]))]))])) };
-  addVersion(S, c, "decisions", { ...note, state: "Unknown", content: { view: "decisions", choices: { pick: {} }, lap: { missed: d.missed, options: Object.fromEntries(d.options.map(({ id, idea, gain, lose, needs = [] }) => [id, { idea, gain, lose, needs }])), breaks, checks: d.checks } }, inputs: { evidence: latest(c, "evidence").v, target: latest(c, "target").v }, basis: sources, overturn: ["頼っている仮説が外れる"], check: "案を並べただけ。まだ選んでいない" });
+  // 前に聞いた答えは、同じ番号で同じ文の事実にだけ結び付けておく
+  const same = id => { const f = d.facts.find(x => x.id === id); return !!f && f.text === before.find(x => x.id === id)?.text; };
+  const about = { ...Object.fromEntries(Object.entries(old?.about ?? {}).filter(([id]) => told.some(a => a.id === id)).map(([id, l]) => [id, l.filter(same)])), ...Object.fromEntries(asks.map(a => [a.id, d.questions.find(q => q.text === a.text).about ?? []])) };
+  addVersion(S, c, "decisions", { ...note, state: "Unknown", content: { view: "decisions", choices: { pick: {} }, lap: { missed: d.missed, options: Object.fromEntries(d.options.map(({ id, idea, gain, lose, needs = [] }) => [id, { idea, gain, lose, needs }])), breaks, about, checks: d.checks } }, inputs: { evidence: latest(c, "evidence").v, target: latest(c, "target").v }, basis: sources, overturn: ["頼っている仮説が外れる"], check: "案を並べただけ。まだ選んでいない" });
   return filesOf(c, d);
 }
