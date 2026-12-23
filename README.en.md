@@ -53,6 +53,8 @@ npx @unson/ux-workbench import work.json my-case  # bring changes made in the br
 npx @unson/ux-workbench skills <skills folder>    # copy UX Stack and the guide for your agent
 ```
 
+**`npx ux-workbench` is a different package by a different author. Always include `@unson/`.**
+
 A case is `case.json` (versions of each artifact) plus `assets/`. Add `board.json`, `screen.js` and `screen.css` to compare working screens. See [docs/case-format.md](docs/case-format.md).
 
 ## Coming from 0.1

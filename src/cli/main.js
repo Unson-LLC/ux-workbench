@@ -8,13 +8,15 @@ import { importWork, upgradeCase } from "./move.js";
 import { copySkills } from "./skills.js";
 
 const USAGE = `使い方
-  ux-workbench init <dir>                  ひな形を置く
-  ux-workbench check <dir>                 案件を検査する
-  ux-workbench build <dir> -o out.html     1つのHTMLにまとめる
-  ux-workbench serve <dir> [--port 4173]   手元で開く（127.0.0.1 のみ）
-  ux-workbench import <変更.json> <dir>    画面で書き出した変更を、案件に入れる
-  ux-workbench skills <dir>                UX Stack と手引きのスキルを写す
-  ux-workbench upgrade <旧> <新> [--decisions 判断.json]   0.1 の案件を、いまの形に移す
+  npx @unson/ux-workbench init <dir>                  ひな形を置く
+  npx @unson/ux-workbench check <dir>                 案件を検査する
+  npx @unson/ux-workbench build <dir> -o out.html     1つのHTMLにまとめる
+  npx @unson/ux-workbench serve <dir> [--port 4173]   手元で開く（127.0.0.1 のみ）
+  npx @unson/ux-workbench import <変更.json> <dir>    画面で書き出した変更を、案件に入れる
+  npx @unson/ux-workbench skills <dir>                UX Stack と手引きのスキルを写す
+  npx @unson/ux-workbench upgrade <旧> <新> [--decisions 判断.json]   0.1 の案件を、いまの形に移す
+
+npx ux-workbench は別の作者のものです。必ず @unson/ を付けてください。
 `;
 
 export async function main(argv) {
@@ -30,7 +32,7 @@ export async function main(argv) {
   try {
     if (command === "init") {
       await initCase(dir);
-      console.log(`${dir} にひな形を置きました。\n次: ux-workbench serve ${dir}`);
+      console.log(`${dir} にひな形を置きました。\n次: npx @unson/ux-workbench serve ${dir}`);
     } else if (command === "check") {
       const { errors, warnings, next, gaps } = await checkCase(dir);
       report(warnings);
@@ -55,7 +57,7 @@ export async function main(argv) {
       console.log(`${dir} に ${(await copySkills(dir)).length}個のスキルを置きました`);
     } else if (command === "upgrade") {
       const { dropped } = await upgradeCase(dir, second, values.decisions);
-      console.log(`${second} に、いまの形の案件を置きました。元のフォルダは変えていません。\n次: ux-workbench serve ${second}`);
+      console.log(`${second} に、いまの形の案件を置きました。元のフォルダは変えていません。\n次: npx @unson/ux-workbench serve ${second}`);
       if (dropped) console.error(`注意  いまの案件に当てはまらない判断を${dropped}件外しました`);
     } else {
       const { errors, warnings } = await checkCase(dir);

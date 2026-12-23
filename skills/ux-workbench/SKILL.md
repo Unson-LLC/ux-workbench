@@ -103,7 +103,7 @@ npx @unson/ux-workbench serve <dir>     # http://127.0.0.1:4173/
 
 ## 渡す
 
-`build <dir> -o out.html` の1ファイルを渡します。次の3つを短く添えます。
+`npx @unson/ux-workbench build <dir> -o out.html` の1ファイルを渡します。次の3つを短く添えます。
 
 - 人に確かめてほしい成果物と、選んでほしい問い
 - 仮説のままの物と、それに頼っている所

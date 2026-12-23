@@ -355,7 +355,7 @@ function start() {
   function importOk() {
     const err = t => { $(".er", dlg).textContent = t; }; let data;
     try { data = JSON.parse($("#i-text").value); } catch { return err("JSON として読めません"); }
-    if (data?.schema === "uxw.case/1" || data?.schema === "uxw.case/2") return err("これは案件のファイルです。案件は、フォルダに置いて ux-workbench build で組み立ててください（0.1 の形は ux-workbench upgrade で移せます）");
+    if (data?.schema === "uxw.case/1" || data?.schema === "uxw.case/2") return err("これは案件のファイルです。案件は、フォルダに置いて npx @unson/ux-workbench build で組み立ててください（0.1 の形は npx @unson/ux-workbench upgrade で移せます）");
     const got = applyWork(S, bundled, data, me()); if (got.error) return err(got.error);
     dlg.close(); options.reset(); leftOver = got.left; if (got.left) notice = leftText(got.left);
     change("変更を読み戻した", () => { c = got.case; }, { stay: true }); open = null; draw(); fitAll();

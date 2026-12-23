@@ -56,7 +56,7 @@ export async function upgradeCase(from, to, decisionsFile) {
 export async function importWork(file, dir) {
   const { errors, case: data } = await checkCase(dir);
   if (errors.length) throw new Error(`検査に落ちました\n${errors.map(e => "  " + e).join("\n")}`);
-  if (data.schema !== WORKBENCH_SCHEMA) throw new Error(`${dir} は 0.1 の形です。先に upgrade で移してください`);
+  if (data.schema !== WORKBENCH_SCHEMA) throw new Error(`${dir} は 0.1 の形です。先に npx @unson/ux-workbench upgrade で移してください`);
   const got = applyWork(loadStack(), data, await parse(file));
   if (got.error) throw new Error(`${file}: ${got.error}`);
   await writeFile(join(dir, "case.json"), pretty(toFile(got.case)));
