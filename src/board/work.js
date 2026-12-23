@@ -1,7 +1,7 @@
 // 案件の状態。画面を持たず、案件（case.json）と UX Stack の定義から計算する。
 import { plan, propagate, providersOf, columnsOf } from "./plan.js";
 import { coverageCheck, showCheck, isObject } from "./checks.js";
-import { DECISIONS_SCHEMA, DECISION_PARTS, indexCase, restoreDecisions, skipped, picked, decisionsToText, byteLength } from "../engine/model.js";
+import { DECISIONS_SCHEMA, DECISION_PARTS, OPTIONAL_PARTS, indexCase, restoreDecisions, skipped, picked, decisionsToText, byteLength } from "../engine/model.js";
 
 export const WORKBENCH_SCHEMA = "uxw.case/2", WORK_SCHEMA = "uxw.work/1", RESULT_SCHEMA = "uxw.result/1";
 export const MAX_WORK_BYTES = 2 * 1024 * 1024;
@@ -242,8 +242,14 @@ export function answerAsk(S, c, key, id, text, by) {
   if (!ask) return;
   if (own.includes(ask)) ask.answer = answer; else own.push({ id, text: ask.text, by: { kind: "tool", name: "UX Workbench" }, at: today(), answer });
 }
-/** 案を選ぶ。もう一度選ぶと、未決に戻る。 */
+/** 選んだ理由。空にすると消える。理由が1つも無ければ why ごと無くす。 */
+export const giveReason = (question, text) => choices => {
+  const why = { ...choices.why }; if (text) why[question] = text; else delete why[question];
+  if (Object.keys(why).length) choices.why = why; else delete choices.why;
+};
+/** 案を選ぶ。もう一度選ぶと、未決に戻る。前の案の理由は残さない。 */
 export const pickOption = (question, option) => choices => {
+  giveReason(question, "")(choices);
   if (choices.pick[question] === option) delete choices.pick[question]; else { choices.pick[question] = option; delete choices.no[`${question}.${option}`]; }
 };
 
@@ -301,6 +307,7 @@ export function readResult(S, text, fallbackKey) {
 }
 
 /* ───── 形の検査 ───── */
+const ROLE_ID = /^[A-Za-z][A-Za-z0-9-]{0,39}$/;
 /** 成果物の一覧を検査し、直すべき点を文で返す。組み立て、読み戻し、埋め込み先が同じ物を使う。 */
 export function checkArtifacts(S, artifacts) {
   const errors = [], fail = (at, text) => errors.push(`artifacts.${at}: ${text}`), isText = v => typeof v === "string";
@@ -320,6 +327,11 @@ export function checkArtifacts(S, artifacts) {
       who(v.by, `${at}.by`);
       if (!STATES.includes(v.state)) fail(`${at}.state`, v.state === "Stale" ? "Stale は書かず、inputs の版から計算させてください" : `${STATES.join(" / ")} のどれかにしてください`);
       if (!isObject(v.content) || !isText(v.content.view)) fail(`${at}.content`, "view のあるオブジェクトが要ります");
+      if (v.content?.view === "roles" && Array.isArray(v.content.roles)) {
+        const ids = v.content.roles.filter(isObject).map(r => r.id).filter(id => id !== undefined);
+        if (!ids.every(id => isText(id) && ROLE_ID.test(id))) fail(`${at}.content.roles`, "id は英字で始まる、英数字・ハイフンの40文字までにしてください");
+        if (new Set(ids).size !== ids.length) fail(`${at}.content.roles`, "id が重複しています");
+      }
       if (v.inputs !== undefined && !(isObject(v.inputs) && Object.entries(v.inputs).every(([x, n]) => S.keys.includes(x) && Number.isInteger(n) && n >= 0))) fail(`${at}.inputs`, "成果の名前と、使った版の番号にしてください");
       for (const x of ["basis", "overturn", "open"]) if (v[x] !== undefined && !(Array.isArray(v[x]) && v[x].every(isText))) fail(`${at}.${x}`, "文字列の一覧にしてください");
       if (v.check !== undefined && !isText(v.check)) fail(`${at}.check`, "文字列にしてください");
@@ -404,7 +416,7 @@ export function applyWork(S, base, saved, by = { kind: "human", name: "あなた
   if (saved?.schema === DECISIONS_SCHEMA) {
     if (!c.board || !latest(c, "decisions")) return { case: c, left: null, error: "この案件には画面案がないので、0.1 の判断を入れられません" };
     if (saved.caseId !== c.board.id && saved.caseId !== c.id) return { case: c, left: null, error: "別の案件の判断です" };
-    const { decisions, dropped } = restoreDecisions(boardIndex(c), saved), choices = Object.fromEntries(DECISION_PARTS.map(p => [p, decisions[p]]));
+    const { decisions, dropped } = restoreDecisions(boardIndex(c), saved), choices = Object.fromEntries([...DECISION_PARTS, ...OPTIONAL_PARTS.filter(p => decisions[p])].map(p => [p, decisions[p]]));
     if (!same(choices, { ...emptyChoices(), ...latest(c, "decisions").content.choices })) reviseDecisions(S, c, x => Object.assign(x, choices), by);
     return { case: c, left: null, dropped };
   }

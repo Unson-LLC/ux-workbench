@@ -10,7 +10,7 @@ import { checkCase, buildCase, validateWork, validateDecisions } from "../../src
 import { checkWorkbench } from "../../src/cli/check.js";
 import { fenceCss } from "../../src/cli/build.js";
 import { loadStack } from "../../src/board/stack.js";
-import { addVersion, applyWork, clone, decisionsOf, impactOf, judge, keepAsIs, latest, noteDecisions, pickOption, readResult, requestText, review, reviseDecisions, workOf, MAX_WORK_BYTES } from "../../src/board/work.js";
+import { addVersion, applyWork, checkArtifacts, clone, decisionsOf, impactOf, judge, keepAsIs, latest, noteDecisions, giveReason, pickOption, readResult, requestText, review, reviseDecisions, workOf, MAX_WORK_BYTES } from "../../src/board/work.js";
 import { drawContent, drawMicro, hasView } from "../../src/board/views.js";
 import { legacyCase } from "../legacy.js";
 
@@ -133,4 +133,22 @@ test("組み立てたHTML: スクリプトはハッシュで限り、道具のCS
   const csp = /content="(default-src[^"]+)"/.exec(html)[1]; assert.match(csp, /^default-src 'none'; script-src( 'sha256-[^']+'){3}; style-src 'unsafe-inline'; img-src data: blob:;/); assert.doesNotMatch(csp, /script-src[^;]*unsafe/);
   const css = fenceCss("*{a:b}/* fence */.a,.b::before{c:d}@media(max-width:9px){.c:not(.d,.e){e:f}}@keyframes k{from{g:h}}"), F = ":where(:not(.screen *,.card *))";
   assert.equal(css, `*{a:b}.a${F},.b${F}::before{c:d}@media(max-width:9px){.c:not(.d,.e)${F}{e:f}}@keyframes k{from{g:h}}`);
+});
+
+test("関わる人の id は省ける。あれば、形と重なりを確かめる", async () => {
+  const c = await shop(), set = ids => { const x = clone(c.artifacts); latest({ artifacts: x }, "context").content.roles.forEach((r, i) => { if (ids[i] !== undefined) r.id = ids[i]; }); return checkArtifacts(S, x); };
+  for (const ids of [[], ["R-1"], ["R-1", "R-2", "R-3"]]) assert.deepEqual(set(ids), []);
+  assert.match(set(["R-1", "R-1"]).join(), /重複/);
+  for (const id of ["", 1, "1a", "a b", null, "a".repeat(41)]) assert.match(set([id]).join(), /英字で始まる/, String(id));
+});
+
+test("選んだ理由は省ける。古い判断はそのまま開け、選び直すと理由は消える", async () => {
+  const c = await shop(), old = clone(decisionsOf(c)), ok = d => validateDecisions(d, { caseData: c.board }).ok;
+  assert.ok(!("why" in old)); assert.ok(ok(old)); assert.deepEqual(applyWork(S, c, old).case, c, "理由の無い判断を重ねても、何も変わらない");
+  noteDecisions(c, giveReason("pick", "電話の手間を減らす")); assert.equal(decisionsOf(c).why.pick, "電話の手間を減らす"); assert.ok(ok(decisionsOf(c)));
+  assert.match(requestText(S, c, review(S, c), "mock"), /理由: 電話の手間を減らす/);
+  assert.equal(decisionsOf(applyWork(S, await shop(), decisionsOf(c)).case).why.pick, "電話の手間を減らす", "読み戻しても残る");
+  for (const why of [null, { pick: 1 }, { nope: "x" }, { pick: "あ".repeat(201) }]) assert.ok(!ok({ ...old, why }), JSON.stringify(why).slice(0, 30));
+  noteDecisions(c, giveReason("pick", "")); assert.deepEqual(decisionsOf(c), old);
+  noteDecisions(c, giveReason("pick", "x")); reviseDecisions(S, c, pickOption("pick", "near"), me); assert.ok(!("why" in decisionsOf(c)));
 });

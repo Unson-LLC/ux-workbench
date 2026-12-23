@@ -1,5 +1,5 @@
 // 盤面、開いた成果物、次にやること、受け渡し。能力の名前や数は、ここには書かない。
-import { readStack, review, impactOf, latest, clone, judge, keepAsIs, reviseDecisions, noteDecisions, pickOption, revise, addVersion, requestText, readResult, compareContent, coverageSheet, showSheet, openQuestions, skippedInputs, decisionsOf, boardIndex, workOf, applyWork, rebase, answerAsk, holeAsks, openAsks, MAX_WORK_BYTES } from "./work.js";
+import { readStack, review, impactOf, latest, clone, judge, keepAsIs, reviseDecisions, noteDecisions, pickOption, giveReason, revise, addVersion, requestText, readResult, compareContent, coverageSheet, showSheet, openQuestions, skippedInputs, decisionsOf, boardIndex, workOf, applyWork, rebase, answerAsk, holeAsks, openAsks, MAX_WORK_BYTES } from "./work.js";
 import { esc, drawContent, drawMicro } from "./views.js";
 import { createOptions } from "./options.js";
 import { roadView } from "./road.js";
@@ -460,6 +460,7 @@ function start() {
     versus: () => { const v = c.artifacts[open].versions; versus = versus ? null : [v.at(-2).v, v.at(-1).v]; stage(); },
     memo: t => memoDialog(t.dataset.v), "memo-ok": t => { const at = t.dataset.v, text = $("#m-text").value.trim(); dlg.close(); if (text === (c.memo[at] ?? "")) return; change(text ? "メモを残した" : "メモを消した", () => { if (text) c.memo[at] = text; else delete c.memo[at]; }, { stay: true }); },
     omemo: t => { const id = t.dataset.v, { letter, option } = boardIndex(c).options.get(id); noteDialog(`案${letter}　${option.name} へのメモ`, decisionsOf(c).memo[id], text => change(text ? "メモを残した" : "メモを消した", () => noteDecisions(c, x => { if (text) x.memo[id] = text; else delete x.memo[id]; }), { stay: true })); },
+    owhy: t => { const q = t.dataset.v; noteDialog("選んだ理由（任意）", decisionsOf(c).why?.[q], text => { if (text.length > 200) return toast("理由は200文字までにする"); change(text ? "理由を残した" : "理由を消した", () => noteDecisions(c, giveReason(q, text)), { stay: true }); }); },
     oask: t => { const id = t.dataset.v; noteDialog("別の案を頼む", decisionsOf(c).ask[id], text => change(text ? "別の案を頼んだ" : "依頼を消した", () => noteDecisions(c, x => { if (text) x.ask[id] = text; else delete x.ask[id]; }), { stay: true })); },
     "note-ok": () => dlg.run(),
     fact: t => { const { q, v } = t.dataset, on = !!v, now = factState(decisionsOf(c), q); change("事実への判断を変えた", () => noteDecisions(c, x => { if (now === on) delete x.fact[q]; else x.fact[q] = on; }), { stay: true }); },
@@ -551,7 +552,7 @@ function start() {
   });
 
   // 見るだけのとき、つながるまでの間は、変える操作を止める
-  const EDITS = ["asis", "ok", "ng", "edit", "memo", "pick", "scope", "out", "counts", "later", "approve", "omemo", "oask", "fact", "import", "reset", "undo", "proved", "read", "wrong", "edit-ok", "hand-ok", "import-ok", "answer", "fill", "edit-new"];
+  const EDITS = ["asis", "ok", "ng", "edit", "memo", "pick", "scope", "out", "counts", "later", "approve", "omemo", "owhy", "oask", "fact", "import", "reset", "undo", "proved", "read", "wrong", "edit-ok", "hand-ok", "import-ok", "answer", "fill", "edit-new"];
   function lock(root = document) { if (!locked()) return; $$("[data-do]", root).forEach(b => { if (EDITS.includes(b.dataset.do)) b.disabled = true; }); $$("[data-route],[data-real],[data-hand=in],[data-fill],[data-draft]", root).forEach(b => { b.disabled = true; }); }
   function draw() { bar(); now(); road(); board(); line(); stage(); apply(); const el = $("#toast"); if (impact) { clearTimeout(toastTimer); const l = impact.list.filter(x => !x.already); el.innerHTML = `<span>「${esc(n(impact.key))}」を変えると、${l.length ? counted(l.map(x => x.key)).text + "が古くなる" : "新しく古くなる物は無い"}</span><button data-do="impact-close">見るのをやめる</button>`; el.hidden = false; } else if ($("[data-do=impact-close]", el)) el.hidden = true; showStatus(); }
   let wasNarrow = narrow();

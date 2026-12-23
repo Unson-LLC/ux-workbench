@@ -215,3 +215,11 @@ test("埋め込み: 閲覧のみと、違う案件では、変える操作がで
   await page.keyboard.press("Control+z"); expect(await page.evaluate(() => host.saves.length)).toBe(0);
   const other = await embed(page, site, { caseId: "other" }); await expect(other.box).toContainText("案件が違います"); await other.f.locator("#b-case").click(); await expect(other.f.locator("#pop [data-do=edit-new]")).toBeDisabled();
 });
+
+for (const [name, width, height] of [["1440px", 1440, 900], ["390px", 390, 844]]) test(`選んだ理由を任意で残せる。書かなくても進め、開き直しても残る（${name}）`, async ({ page, site }) => {
+  const w = await start(page, site, width, height); await w.go("decisions"); await page.locator('[data-tab="pick"]').click();
+  const yes = page.locator(".opt.is-yes"), write = yes.locator("[data-do=owhy]");
+  await expect(write).toHaveText("理由を書く"); await expect(page.locator("[data-do=owhy]")).toHaveCount(1);
+  await write.click(); await page.locator("#m-text").fill("電話の手間を減らす"); await w.act("note-ok", "#dlg"); await expect(yes).toContainText("理由：電話の手間を減らす"); await w.look("選んだ理由");
+  await page.reload(); await page.waitForSelector('html[data-ready="1"]'); await w.go("decisions"); await page.locator('[data-tab="pick"]').click(); await expect(yes).toContainText("理由：電話の手間を減らす");
+});
