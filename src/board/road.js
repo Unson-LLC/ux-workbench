@@ -26,7 +26,7 @@ export function roadView(m) {
 
 function focusCard(m, { key, why }) {
   const s = m.r.info[key].step, who = s.who === "human" ? "あなたの番" : "AIの番";
-  return `<section class="nx is-focus"><p class="nx-t">「${esc(m.name(key))}」を深める<em class="tn is-${s.who}">${who}</em></p><h1>${esc(m.say(s))}</h1><p class="nx-w">${esc(why)}</p><div class="nx-m">${move(m, key)}</div></section>`;
+  return `<section class="nx is-focus"><p class="nx-t">「${esc(m.name(key))}」を深める<em class="tn is-${s.who}">${who}</em></p><h1>${esc(m.say(s))}</h1>${why ? `<p class="nx-w">${esc(why)}</p>` : ""}<div class="nx-m">${move(m, key)}</div></section>`;
 }
 
 /** 開いた段階。項目を押す前は並び、押した後は左に並び、右に中身。 */

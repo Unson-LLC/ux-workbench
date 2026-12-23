@@ -108,7 +108,7 @@ function start() {
   const options = createOptions({ screen, current: () => ({ board: c.board, d: decisionsOf(c, optionsOf ?? undefined) ?? decisionsOf(c, { view: "decisions" }) }) });
 
   /* ───── 数え方。上の帯と同じく、いまの経路で使う物を数え、使わない物は添える ───── */
-  const counted = keys => { const used = keys.filter(k => r.needed.has(k)).length, rest = keys.length - used; return { used, rest, text: used ? `${used}枚${rest ? `（ほかに、この経路で使わない${rest}枚）` : ""}` : `この経路で使わない${rest}枚` }; };
+  const counted = keys => { const used = keys.filter(k => r.needed.has(k)).length, rest = keys.length - used; return { used, rest, text: used ? `${used}件${rest ? `（ほかに、この経路で使わない${rest}件）` : ""}` : `この経路で使わない${rest}件` }; };
   const freshText = keys => { const { used, text } = counted(keys), total = [...r.needed].filter(k => r.info[k].cur && r.info[k].state === "Stale").length; return `${text}が${total > used && used ? "新しく" : ""}古くなった`; };
 
   /* ───── 変える。前の形を残し、影響を盤面で見せる ───── */
@@ -203,7 +203,7 @@ function start() {
     const el = $("#road"), from = document.activeElement?.dataset?.draft, sel = from && [document.activeElement.selectionStart, document.activeElement.selectionEnd], top = $(".dc", el)?.scrollTop ?? 0;
     const plain = { ...ctx(true), gaps: () => [], story: () => null, questions: () => null, asset: name => S.samples.assets[name] ?? null, wide: () => false };
     el.innerHTML = roadView({
-      S, c, r, phase, item, focus, drafts, fresh, live: adapter.live === true, locked: locked(), small: narrow(), name: n, mark, stateCls, why, state: k => stateName(k), say: s => DO[s.act](s.key), short: s => SHORT[s.act], decided: k => k === "decisions" ? decisionsOf(c) : null,
+      S, c, r, phase, item, focus: focus && focus === item && lapOf(c) ? { key: focus, why: thinOf(S, c).list.find(x => x.key === focus)?.why ?? "" } : null, drafts, fresh, live: adapter.live === true, locked: locked(), small: narrow(), name: n, mark, stateCls, why, state: k => stateName(k), say: s => DO[s.act](s.key), short: s => SHORT[s.act], decided: k => k === "decisions" ? decisionsOf(c) : null,
       sample: k => calm(drawContent(S.samples.items[k], plain)),
       preview: k => { const x = latest(c, k).content; return !open && c.board && screen && x.view === "live" ? options.shape({ width: narrow() ? innerWidth - 64 : 460, height: 300, show: x.show }) : calm(plainArt(x) ?? drawContent(x, ctx(true))); }
     });
@@ -560,7 +560,7 @@ function start() {
     if (d.lap) return goLap(d.lap);
     if (d.ai) { aiTab = d.ai; if (t.closest("#pop")) $("#pop").innerHTML = aiPop(); else road(); return; }
     if (d.goHome !== undefined) return adapter.go("home");
-    if (d.deep) { const next = stack.playbooks[S.lap].next, k = d.deep, why = thinOf(S, c).list.find(x => x.key === k)?.why ?? ""; if (locked()) return; focus = { key: k, why }; if (!c.routes.includes(next)) change(`道のりに「${S.route(next)}」を足した`, () => { c.routes = [...c.routes, next]; }, { stay: true }); goItem(k); $("#road").scrollTop = 0; return; }
+    if (d.deep) { const next = stack.playbooks[S.lap].next, k = d.deep; if (locked()) return; focus = k; if (!c.routes.includes(next)) change("1周の先の道のりを開いた", () => { c.routes = [...c.routes, next]; }, { stay: true }); goItem(k); $("#road").scrollTop = 0; return; }
     if (d.phase) return goPhase(d.phase);
     if (d.item !== undefined) return goItem(d.item);
     if (d.fill) { drafts.set(d.fill, drafts.get(d.fill) === d.v ? "" : d.v); return road(); }

@@ -20,7 +20,7 @@ export const DRAFT_FULL = object({
   now: { type: "array", minItems: 1, maxItems: 4, description: "いまの画面か、いまのやり方。画像があれば asset にファイル名", items: object({ caption: text("何の画面で、何ができるか", 120), asset: text("案件の assets の中のファイル名", 80) }, ["caption"]) },
   target: object({ who: text("だれが（24文字まで）", 24), outcome: text("どうなるか。「〜できる」の形", 80), measures: texts("うまくいったかの見方。数は書かない", 3, 60) }, ["who", "outcome"]),
   missed: { type: "array", minItems: 1, maxItems: 3, description: "頼んだ人が書いていない、見落としの候補。いちばん大きい物を先に", items: object({ text: text("何を見落としていそうか", 80), why: text("放っておくと、だれに何が起きるか", 120), source: text("材料のどこから言えるか。材料に無ければ「材料には無い。一般に起きること」", 80) }, ["text", "why", "source"]) },
-  questions: { type: "array", maxItems: MAX_ASKS, description: "人にしか分からず、答えで案の良し悪しが変わることだけ。3つまで", items: object({ text: text("1つのことだけを聞く", 60), why: text("答えで何が変わるか", 80), choices: { type: "array", minItems: 2, maxItems: 4, description: "選べる答え", items: object({ text: text("答え", 24), breaks: { type: "array", maxItems: 2, description: "この答えだと、前提が崩れて成り立たない案だけ。要らなくなる、少し損、は入れない。無ければ省く", items: object({ id: text("案の id", 20), why: text("なぜ成り立たないか。1文", 70) }, ["id", "why"]) } }, ["text"]) } }, ["text", "choices"]) },
+  questions: { type: "array", maxItems: MAX_ASKS, description: "人にしか分からず、答えで案の良し悪しが変わることだけ。3つまで", items: object({ text: text("1つのことだけを聞く", 60), why: text("答えで何が変わるか", 80), choices: { type: "array", minItems: 2, maxItems: 4, description: "選べる答え", items: object({ text: text("答え", 24), breaks: { type: "array", maxItems: 2, description: "この答えだと、前提が崩れて成り立たない案だけ。要らなくなる、少し損、は入れない。無ければ省く", items: object({ id: text("案の id", 20), why: text("だれに何が起きて、案が使えなくなるか。主語のある1文。例: 先生が了解を押せず、保護者が待ち続ける", 70) }, ["id", "why"]) } }, ["text"]) } }, ["text", "choices"]) },
   title: text("何を決める比べか。例: お迎えの変更をどう伝えるか", 40), frame: text("phone か pc", 5), accent: text("題材に合う濃い色。#rrggbb", 7), css: { type: "string", maxLength: 3000, description: "足りない見た目だけ。省ける" },
   options: { type: "array", minItems: 2, maxItems: 3, items: object({
     id: text("英小文字", 20), name: text("案の名前", 16), idea: text("考え方。だれが、いつ、何をする形か。ほかの案と違う所", 60), gain: text("得ること", 70), lose: text("失うこと。具体的に", 70), needs: texts("頼っている事実の id", 4, 8),
@@ -112,6 +112,7 @@ export function checkDraft(d, { grounds = "", assets = [], asksLeft = MAX_ASKS }
     if (realChoices(q).length < 2) bad.push(`questions[${i}]: 「分からない」のほかに、選べる答えを2つ以上書いてください`);
     if (new Set(q.choices.map(x => x.text)).size !== q.choices.length) bad.push(`questions[${i}]: 同じ答えが並んでいます`);
     for (const x of q.choices) for (const b of x.breaks ?? []) if (!ids.has(b.id)) bad.push(`questions[${i}]: 案 ${b.id} はありません`);
+    for (const x of q.choices) for (const b of x.breaks ?? []) if (/(だから|ため|ので|前提|土台)。?$/.test(b.why.trim()) || flat(b.why).length < 6) bad.push(`questions[${i}]: 「${b.why}」では、案が使えない理由が伝わりません。だれに何が起きるかを、1文で書いてください`);
     if (q.choices.some(x => new Set((x.breaks ?? []).map(b => b.id)).size >= ids.size)) bad.push(`questions[${i}]「${q.text}」: どの案も成り立たなくなる答えがあります。その答えでも成り立つ案を入れてください`);
     if (new Set(q.choices.map(x => (x.breaks ?? []).map(b => b.id).sort().join())).size < 2) bad.push(`questions[${i}]「${q.text}」: どの答えでも、成り立つ案が同じです。答えで案の良し悪しが変わる問いにするか、外してください`);
   }

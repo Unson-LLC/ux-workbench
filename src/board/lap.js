@@ -1,6 +1,6 @@
 // まず1周。材料を渡す → 答える → 選ぶ → 1枚、の4つの画面と、1枚の中身。
 // 1枚は保存しない。いつも案件から作り直すので、仮説が確かめた物に化けない。文字列だけを返す。
-import { boardIndex, decisionsOf, latest, review, roadOf } from "./work.js";
+import { boardIndex, decisionsOf, latest, movedInputs, review, roadOf } from "./work.js";
 import { isObject } from "./checks.js";
 import { picked, letter } from "../engine/model.js";
 import { esc } from "./views.js";
@@ -31,7 +31,7 @@ const settled = v => ["Verified", "Valid"].includes(v?.state) && !v.rejected;
 export function sheetOf(S, c) {
   const lap = lapOf(c), id = lapPick(c); if (!lap || !id) return null;
   const q = boardIndex(c).questions.get(LAP_QUESTION), d = decisionsOf(c), target = latest(c, "target"), evidence = latest(c, "evidence"), brief = latest(c, "brief")?.content ?? {}, facts = objectsIn(evidence?.content.facts);
-  const option = (o, i) => ({ id: o.id, letter: letter(i), name: o.name, idea: "", gain: o.line, lose: "", needs: [], ...lap.options[o.id], why: d.why?.[LAP_QUESTION] ?? "" }), all = q.options.map(option), chosen = all.find(o => o.id === id);
+  const option = (o, i) => ({ id: o.id, letter: letter(i), name: o.name, idea: "", gain: o.line, lose: "", needs: [], ...lap.options[o.id], why: d.why?.[LAP_QUESTION] ?? "", broken: brokenBy(c, o.id) }), all = q.options.map(option), chosen = all.find(o => o.id === id);
   // 項目に「合っている」を付けても、推測と書いてある事実は推測のまま。確かめたら、出どころつきの版に直す
   const guess = f => f.kind === "guess", leans = new Set(Array.isArray(chosen.needs) ? chosen.needs : []), asks = lapAsks(c);
   const guesses = [
@@ -42,20 +42,21 @@ export function sheetOf(S, c) {
   ];
   return {
     title: c.title, question: q.title, quote: brief.quote ?? "", who: target?.content.who ?? "", outcome: target?.content.outcome ?? "", keeps: Array.isArray(target?.content.keeps) ? target.content.keeps : [], chosen, rest: all.filter(o => o !== chosen), guesses,
-    known: facts.filter(f => !guess(f)), answers: asks.filter(a => a.answer && a.answer.text !== DUNNO).map(a => ({ ask: a.text, answer: a.answer.text })), against: brokenBy(c, id), missed: lap.missed, checks: lap.checks, at: latest(c, "decisions").at
+    known: facts.filter(f => !guess(f)), answers: asks.filter(a => a.answer && a.answer.text !== DUNNO).map(a => ({ ask: a.text, answer: a.answer.text })), against: chosen.broken, moved: movedInputs(c, "decisions").map(x => S.name(x.key)), missed: lap.missed, checks: lap.checks, at: latest(c, "decisions").at
   };
 }
+const movedLine = s => `選んだ後に、${s.moved.map(x => `「${x}」`).join("")}が変わった。この案のままでよいか、見直す`;
 /** 人に渡せる文章（Markdown）。 */
 export function sheetText(s) {
   const part = (title, lines) => lines.length ? [`## ${title}`, ...lines.map(l => "- " + l), ""] : [];
-  return [`# ${s.title}`, "", `${s.who}が、${s.outcome}`, "", `もとの困りごと: ${s.quote}`, "",
+  return [`# ${s.title}`, "", ...(s.moved.length ? [movedLine(s), ""] : []), `${s.who}が、${s.outcome}`, "", `もとの困りごと: ${s.quote}`, "",
     ...part(`選んだ案: ${s.chosen.name}`, [s.chosen.idea, `得ること: ${s.chosen.gain}`, `失うこと: ${s.chosen.lose}`, ...(s.chosen.why ? [`選んだ理由: ${s.chosen.why}`] : [])].filter(Boolean)),
     ...part("この案の気がかり", s.against.map(x => `${x.why}（「${x.ask}」に「${x.answer}」と答えた）`)),
-    ...part("選ばなかった案", s.rest.map(o => `${o.name}。得ること: ${o.gain}。失うこと: ${o.lose}`)),
+    ...part("選ばなかった案", s.rest.map(o => `${o.name}。得ること: ${o.gain}。失うこと: ${o.lose}${o.broken.map(x => `。${x.why}（「${x.ask}」に「${x.answer}」と答えた）`).join("")}`)),
     ...part("まだ仮説のこと", s.guesses.map(g => `${g.text}（${g.note}）`)),
     ...part("見落としかもしれないこと（AIの見立て）", s.missed.map(m => `${m.text}。${m.why}（${m.source}）`)),
     ...part("次に確かめること", s.checks.map(x => `${x.text}: ${x.how}`)),
-    ...part("本人の答え", s.answers.map(a => `${a.ask} → ${a.answer}`)), ...part("材料にあったこと", s.known.map(f => `${f.text}（${f.source}）`)),
+    ...part("頼んだ人の答え", s.answers.map(a => `${a.ask} → ${a.answer}`)), ...part("材料にあったこと", s.known.map(f => `${f.text}（${f.source}）`)),
     `${s.at} に選んだ。画面の中の名前と数は見本。`].join("\n") + "\n";
 }
 
@@ -140,8 +141,9 @@ function sheet(m) {
   const { S, c } = m, s = sheetOf(S, c), f = c.board.frames[boardIndex(c).questions.get(LAP_QUESTION).frame], room = m.small ? m.width - 40 : f.width > 500 ? 520 : 300, scale = Math.min(1, room / f.width);
   const li = (l, fn) => `<ul>${l.map(x => `<li>${fn(x)}</li>`).join("")}</ul>`, opt = o => `<b>${o.letter}　${esc(o.name)}</b><p>${esc(o.idea)}</p><dl><dt>得る</dt><dd>${esc(o.gain)}</dd><dt>失う</dt><dd>${esc(o.lose)}</dd></dl>`;
   return `<div class="sh-a"><h1 tabindex="-1">渡せる1枚ができた</h1><span class="sp"></span><button data-do="lap-copy">文章で写す</button>${m.live ? '<button class="pri" data-do="lap-file">触れるファイルで受け取る</button>' : ""}</div>
-  <article class="sh"><header><p>${esc(s.question)}<span>${esc(s.at)}</span></p><h2><small>${esc(s.who)}が、</small>${esc(s.outcome)}</h2><blockquote>${esc(s.quote)}</blockquote></header>
-    <section class="sh-c"><div class="sh-p">${m.screen(`res.chosen`, scale)}</div><div><h3>選んだ案</h3><div class="sh-o">${opt(s.chosen)}</div>${s.chosen.why ? `<p class="memo">理由：${esc(s.chosen.why)}</p>` : ""}<button class="tx np" data-do="owhy" data-v="${LAP_QUESTION}">${s.chosen.why ? "理由を直す" : "選んだ理由を足す（任意）"}</button>${s.against.length ? `<div class="ag"><h3>この案の気がかり</h3>${s.against.map(brokenLine).join("")}</div>` : ""}<h3>選ばなかった案</h3>${s.rest.map(o => `<div class="sh-r">${opt(o)}</div>`).join("")}</div></section>
+  <article class="sh"><header><p>${esc(s.question)}<span>${esc(s.at)}</span></p><h2><small>${esc(s.who)}が、</small>${esc(s.outcome)}</h2><blockquote>${esc(s.quote)}</blockquote>${s.moved.length ? `<p class="mv">${esc(movedLine(s))}</p>` : ""}</header>
+    <section class="sh-c"><div class="sh-p">${m.screen(`res.chosen`, scale)}</div><div><h3>選んだ案</h3><div class="sh-o">${opt(s.chosen)}</div>${s.chosen.why ? `<p class="memo">理由：${esc(s.chosen.why)}</p>` : ""}<button class="tx np" data-do="owhy" data-v="${LAP_QUESTION}">${s.chosen.why ? "理由を直す" : "選んだ理由を足す（任意）"}</button>${s.against.length ? `<div class="ag"><h3>この案の気がかり</h3>${s.against.map(brokenLine).join("")}</div>` : ""}<h3>選ばなかった案</h3>${s.rest.map(o => `<div class="sh-r">${opt(o)}${o.broken.map(brokenLine).join("")}</div>`).join("")}</div></section>
+    ${s.answers.length ? `<section class="sh-w"><h3>頼んだ人の答え</h3>${li(s.answers, a => `<b>${esc(a.answer)}</b><small>${esc(a.ask)}</small>`)}</section>` : ""}
     <section class="sh-g"><h3>まだ仮説のこと</h3>${li(s.guesses, g => `<b class="${g.key ? "is-key" : ""}">${esc(g.text)}</b><small>${esc(g.note)}</small>`)}</section>
     <section><h3>見落としかもしれないこと<small>AIの見立て</small></h3>${li(s.missed, x => `<b>${esc(x.text)}</b><small>${esc(x.why)}</small>`)}</section>
     <section><h3>次に確かめること</h3>${li(s.checks, x => `<b>${esc(x.text)}</b><small>${esc(x.how)}</small>`)}</section></article>

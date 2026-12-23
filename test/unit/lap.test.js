@@ -13,7 +13,7 @@ import { connectInfo } from "../../src/cli/connect.js";
 import { checkDraft } from "../../src/cli/draft.js";
 import { updateFolder } from "../../src/cli/folder.js";
 import { putTag, readTag } from "../../src/cli/presence.js";
-import { answerAsk, clone, judge, latest, pickOption, reviseDecisions, review } from "../../src/board/work.js";
+import { addVersion, answerAsk, clone, judge, latest, pickOption, reviseDecisions, review } from "../../src/board/work.js";
 import { loadStack } from "../../src/board/stack.js";
 import { lapStep, sheetOf, sheetText, thinOf } from "../../src/board/lap.js";
 import { draft, trouble } from "../lap-draft.js";
@@ -50,9 +50,10 @@ test("弱い案と、出どころの無い数は入れず、直した所だけ�
   const says = (edit, pattern, more) => { const d = draft(); edit(d); const bad = checkDraft(d, more); assert.ok(bad.some(b => pattern.test(b)), `${pattern}\n${bad.join("\n")}`); }; assert.deepEqual(checkDraft(draft()), []);
   says(d => { d.options[1].idea = d.options[0].idea + "。"; }, /考え方.*同じ/); says(d => { d.options[1].screens = d.options[0].screens; }, /画面がほとんど同じ/); says(d => { d.options[0].lose = "特になし"; }, /lose に/);
   says(d => { d.options[0].screens[0].html = "<p>絵だけ</p>"; }, /どこ|行けません/); says(d => { d.options[0].screens[0].html += '<button class="btn">押す</button>'; }, /何も起きない/); says(d => { d.options[0].screens[0].html += '<button data-go="nope">x</button>'; }, /行き先 nope/); says(d => { d.options[0].screens[0].html += '<img src="x" onerror="1">'; }, /<img> は使えません/); says(d => { d.options[0].screens[0].html += '<div onclick="x()">x</div>'; }, /onclick は使えません/);
+  says(d => { d.questions[0].choices[1].breaks[0].why = "この案の土台だから。"; }, /だれに何が起きるか/);
   says(d => { d.questions[1].choices[0].text = "分からない"; }, /ほかに、選べる答えを2つ以上/);
-  says(d => { d.questions[0].choices[1].breaks.push({ id: "soon", why: "止まる" }); }, /どの案も成り立たなくなる/);
-  says(d => { d.options[0].gain = "電話が30%減る"; }, /30%.*出どころ/); says(d => { d.missed[0].why = "週に12件の迷いが起きる"; }, /12件/); says(d => { d.facts[0].source = "未確認"; }, /guess/); says(d => { d.questions[0].choices.forEach(x => { x.breaks = [{ id: "send", why: "止まる" }]; }); }, /成り立つ案が同じ/);
+  says(d => { d.questions[0].choices[1].breaks.push({ id: "soon", why: "受付の手が止まる" }); }, /どの案も成り立たなくなる/);
+  says(d => { d.options[0].gain = "電話が30%減る"; }, /30%.*出どころ/); says(d => { d.missed[0].why = "週に12件の迷いが起きる"; }, /12件/); says(d => { d.facts[0].source = "未確認"; }, /guess/); says(d => { d.questions[0].choices.forEach(x => { x.breaks = [{ id: "send", why: "受付の手が止まる" }]; }); }, /成り立つ案が同じ/);
   const d = draft(); d.missed[0].why = "先週の12件のうちに迷いがある"; assert.deepEqual(checkDraft(d, { grounds: "先週は12件あった" }), [], "材料にある数は書ける");
   const { ai, disk } = await lap(t), weak = draft(); weak.options[0].lose = "特になし"; const { error } = await ai("draft_first_lap", weak); assert.match(error, /直した所だけ/); assert.equal((await disk()).artifacts.target, undefined);
   assert.equal((await ai("draft_first_lap", { base_version: 0, options: [{ id: "send", lose: draft().options[0].lose }] })).error, undefined);
@@ -65,6 +66,8 @@ test("1枚は、推測と答えの無い問いを仮説として出し、薄い�
   assert.deepEqual(thinOf(S, c).list.slice(0, 2).map(x => x.key), ["evidence", "target"]);
   // 項目に「合っている」を付けても、推測は推測のまま
   c = clone(c); judge(c, "evidence", "read", "", me); judge(c, "target", "read", "", me); s = sheetOf(S, c); assert.ok(s.guesses.some(g => g.key)); assert.ok(!s.guesses.some(g => /AIの下書き/.test(g.note))); assert.equal(thinOf(S, c).list[0].key, "evidence");
+  // 選んだ後に元の事実が変わったら、1枚に出す
+  assert.deepEqual(s.moved, []); const later = clone(c), ev = latest(later, "evidence"); addVersion(S, later, "evidence", { content: { ...ev.content, facts: ev.content.facts.filter(f => f.kind !== "guess") }, by: me }); assert.deepEqual(sheetOf(S, later).moved, ["事実"]); assert.match(sheetText(sheetOf(S, later)), /選んだ後に、「事実」が変わった/); assert.ok(!sheetOf(S, later).guesses.some(g => g.key));
   assert.equal(review(S, { ...c, routes: ["first-lap", "redesign"] }).needed.has("flow"), true); assert.ok(latest(c, "decisions"));
 });
 
