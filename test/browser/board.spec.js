@@ -136,7 +136,7 @@ test("人の判断: 読んだだけと、実物で確かめたを分ける。違
 
 test("道のりの上で、合っているかを決め、件数を短い問いで入れる", async ({ page, site }) => {
   const w = await start(page, site), road = page.locator("#road"); await road.locator(".nx .pri").click(); await w.act("ok", "#road"); await page.locator("#j-why").fill("店主に見てもらった"); await w.act("read", "#road");
-  await expect(road.locator(".dt>header .st")).toContainText("使える"); await expect(road.locator(".nx h1")).toContainText("減らす仕事"); await expect(road.locator(".is-now .wh")).toHaveText("あなた 2"); await page.locator("#toast [data-do=undo]").click(); await expect(road.locator(".dt>header .st")).toContainText("仮説");
+  await expect(road.locator(".dt>header .st")).toHaveText("済み"); await expect(road.locator(".nx h1")).toContainText("減らす仕事"); await expect(road.locator(".is-now .wh")).toHaveText("あなた 2"); await page.locator("#toast [data-do=undo]").click(); await expect(road.locator(".dt>header .st")).toContainText("仮説");
   await page.locator('[data-phase="choose"]').click(); await road.locator('.im[data-item="content"]').click(); await road.locator("[data-draft]").fill("3"); await w.act("fill", "#road"); await expect(road.locator(".d4")).toContainText("済み"); await expect(page.locator("#b-gaps b")).toHaveText("9");
   await page.locator('[data-phase="trim"]').click(); await road.locator('.im[data-item="authority"]').click(); await road.locator('[data-fill][data-v="よい"]').click(); await w.act("answer", "#road"); await expect(road.locator(".d4")).toContainText("あなたの答えを、AIが中身に入れる");   // AIの問いに答えると、AIの番になる
   await page.keyboard.press("Escape"); await expect(road.locator(".dt")).toHaveCount(0); await page.keyboard.press("Escape"); await expect(road.locator(".pn")).toHaveCount(0);
@@ -222,4 +222,14 @@ for (const [name, width, height] of [["1440px", 1440, 900], ["390px", 390, 844]]
   await expect(write).toHaveText("理由を書く"); await expect(page.locator("[data-do=owhy]")).toHaveCount(1);
   await write.click(); await page.locator("#m-text").fill("電話の手間を減らす"); await w.act("note-ok", "#dlg"); await expect(yes).toContainText("理由：電話の手間を減らす"); await w.look("選んだ理由");
   await page.reload(); await page.waitForSelector('html[data-ready="1"]'); await w.go("decisions"); await page.locator('[data-tab="pick"]').click(); await expect(yes).toContainText("理由：電話の手間を減らす");
+});
+
+test("開いた段階は、端でも下の面と切れ目なくつながり、済みは1回だけ出る", async ({ page, site }) => {
+  await start(page, site);
+  for (const [at, side] of [["first", "Left"], ["last", "Right"]]) {
+    await page.locator("#road .ph button[data-phase]")[at]().click();
+    expect(await page.locator("#road .pn").evaluate((e, s) => getComputedStyle(e)[`borderTop${s}Radius`], side)).toBe("0px");
+    if (at === "first") for (const t of await page.locator("#road .im").allInnerTexts()) expect(t.match(/済み/g)).toHaveLength(1);
+  }
+  await expect(page.locator("#b-route")).toHaveText("画面を作る ＋ 任せ方を決める ＋ 使って試す");
 });

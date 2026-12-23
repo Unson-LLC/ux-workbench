@@ -75,7 +75,7 @@ export function createTools(dir, { serve = serveCase } = {}) {
   function status({ S, case: c }) {
     const r = review(S, c), road = roadOf(S, r), brief = s => ({ item: s.key, name: nameOf(S, c, s.key), todo: TODO[s.act] });
     return {
-      title: c.title, folder: resolve(dir), assets_folder: resolve(dir, "assets"), going: c.routes.map(x => S.stack.playbooks[x].intent),
+      title: c.title, folder: resolve(dir), assets_folder: resolve(dir, "assets"), going: c.routes.map(x => `${S.route(x)}（${S.stack.playbooks[x].intent}）`),
       done: `${r.needed.size - r.steps.length} / ${r.needed.size}`, next: r.next ? { ...brief(r.next), turn: r.next.who === "human" ? "人" : "AI" } : null,
       ai_can_do: r.ais.map(brief), human_waiting: r.mine.map(s => ({ ...brief(s), ...(openAsks(S, c, s.key).length ? { questions: openAsks(S, c, s.key).map(a => a.text) } : {}), ...(s.act === "give" && holeAsks(S, c, s.key).length ? { questions: holeAsks(S, c, s.key).map(a => a.text) } : {}) })),
       new_answers: S.keys.flatMap(k => freshAnswers(c, k).map(a => ({ item: k, question: a.text, answer: a.answer.text }))),

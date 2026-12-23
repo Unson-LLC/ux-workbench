@@ -34,7 +34,7 @@ async function captureDocs() {
   const shot = async (name, clip) => { await page.waitForTimeout(300); await page.screenshot({ path: `${root}docs/images/${name}.png`, ...(clip ? { clip } : {}) }); };
   await page.goto(`http://127.0.0.1:${server.address().port}/`); await page.waitForSelector('html[data-ready="1"]');
   await shot("road", { x: 0, y: 0, width: 1440, height: 680 });
-  await page.locator(".nx .pri").click(); await shot("item", { x: 0, y: 0, width: 1440, height: 800 });
+  await page.locator(".nx .pri").click(); await page.mouse.move(700, 5); await shot("item", { x: 0, y: 0, width: 1440, height: 800 });
   await page.locator("[data-view=map]").click(); await shot("board");
   await page.locator('[data-art="objects"]').click(); await shot("artifact");
   await page.keyboard.press("Escape"); await page.locator('[data-art="decisions"]').click(); await page.locator('[data-tab="pick"]').click(); await shot("options");

@@ -31,8 +31,8 @@
   "scope": "変える範囲"
  },
  "states": {
-  "Verified": "実証ずみ",
-  "Valid": "使える・実証前",
+  "Verified": "確かめた",
+  "Valid": "済み",
   "Hypothesis": "仮説",
   "Stale": "古くなった",
   "Unknown": "まだ無い"

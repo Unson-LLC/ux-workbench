@@ -59,7 +59,10 @@ body:not(.is-map) :is(#view,#zoom,#now,#line){display:none!important}.is-map #ro
 /* 開いた段階は、下の面とひと続きにする */
 .rd.is-open .ph>*{padding:12px 14px 12px}.rd.is-open :is(.ln,.pg){display:none}.rd.is-open .ph:not(:last-child)::before{top:28px}.rd.is-open .ph.is-done:not(:last-child)::before{top:27px}.rd.is-open .ph-b>b{font-size:14.5px}.rd.is-open .ph-b{margin-top:6px}
 #road .ph.is-open>button{background:var(--paper);border-radius:16px 16px 0 0}.ph.is-open.is-now>button .no{box-shadow:0 0 0 4px var(--paper),0 0 0 6px var(--ink)}
-.pn{background:var(--paper);border-radius:16px;padding:20px}.ims{display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:12px}
+/* 開いた段階と下の面を、1枚につなげる。端の段階では、面の角も落とす */
+.pn{background:var(--paper);border-radius:16px;padding:20px}.path:has(>.ph:first-child.is-open)+.pn{border-top-left-radius:0}.path:has(>.ph:last-child.is-open)+.pn{border-top-right-radius:0}
+#road .is-open .ph:not(.is-open)>button:hover{background:none}.is-open .ph:not(.is-open)>button:hover .ph-b>b{text-decoration:underline;text-underline-offset:4px}
+.im small:empty{display:none}.ims{display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:12px}
 #road .im{display:grid;grid-template-columns:1fr auto;align-content:start;gap:4px 10px;border-radius:12px;padding:16px 18px;box-shadow:inset 0 0 0 1px #c9cdd1}.im:hover{box-shadow:inset 0 0 0 2px var(--ink)!important}.im>b{font-size:17px;font-weight:600}.im .st{display:flex;align-items:center;gap:5px;font-size:12px;white-space:nowrap}.im-w{grid-column:1/-1;color:var(--sub);line-height:1.6}.im small{grid-column:1/-1;font-size:12.5px;margin-top:6px}.im em{display:inline-block;line-height:1.6;font-style:normal;font-weight:600;font-size:12px;border-radius:5px;padding:0 7px;margin-right:7px;box-shadow:inset 0 0 0 1.4px currentColor}
 #road .im.is-mine{box-shadow:inset 0 0 0 2px var(--ink)}.im.is-mine em{background:var(--ink);color:#fff}.im.s-None{border:0;outline:1.4px dotted #8b939b;outline-offset:-1.4px;box-shadow:none!important}#road .ims:only-child .is-mine.s-None{outline:2px solid var(--ink);outline-offset:-2px}.im.s-Stale{background:var(--hatch)}
 .im.is-fresh{animation:lit 1.4s ease-out 2}@keyframes lit{0%{background-color:var(--note)}100%{background-color:transparent}}

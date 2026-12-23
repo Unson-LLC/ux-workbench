@@ -22,6 +22,7 @@ const target = (more = {}) => ({ item: "target", base_version: 1, content: { vie
 
 test("段階は、UX Stack の全部の成果を1回ずつ持ち、依存の順と矛盾しない", () => {
   assert.ok(S.phases.length >= 5 && S.phases.length <= 7);
+  for (const [k, b] of Object.entries(S.stack.playbooks)) assert.ok(S.route(k) !== b.intent && S.route(k).length <= 12, `${k} に、画面に出す短い名前がない`);
   const all = S.phases.flatMap(p => p.keys); assert.deepEqual([...all].sort(), [...S.keys].sort());
   for (const { output, requires } of Object.values(S.stack.skills)) for (const a of requires) assert.ok(S.phaseOf(a) <= S.phaseOf(output), `${a} が ${output} より後の段階にある`);
   for (const p of S.phases) for (const [i, k] of p.keys.entries()) for (const a of S.made(k) ? S.skill(k).requires : []) if (S.phaseOf(a) === S.phaseOf(k)) assert.ok(p.keys.indexOf(a) < i, `${p.name} の中で、${a} が ${k} より後にある`);

@@ -18,7 +18,7 @@ export function readStack({ stack, labels, contracts = {}, shapes = {}, roadmap 
   // 段階を書き忘れた成果も消さない。頼る物と同じか、後ろの段階に入れる
   for (const k of [...keys].sort((a, b) => columns[a] - columns[b])) if (!(k in at) && phases.length) { at[k] = Math.max(0, ...(made(k) ? stack.skills[provider[k]].requires : []).map(a => at[a] ?? 0)); phases[at[k]].keys.push(k); }
   const none = { why: "", needs: [] };
-  return { stack, labels, contracts, shapes, samples, version, provider, columns, keys, name, made, phases, phaseOf: k => at[k] ?? 0, item: k => roadmap.items[k] ?? none, skill: k => stack.skills[provider[k]] ?? null };
+  return { stack, labels, contracts, shapes, samples, version, provider, columns, keys, name, made, phases, phaseOf: k => at[k] ?? 0, item: k => roadmap.items[k] ?? none, route: k => roadmap.routes?.[k] ?? stack.playbooks[k].intent, skill: k => stack.skills[provider[k]] ?? null };
 }
 
 export const latest = (c, k) => c.artifacts[k]?.versions.at(-1) ?? null;
@@ -266,7 +266,7 @@ export function requestText(S, c, r, key, { mcp = false } = {}) {
   const needs = requiresOf(S, c, key), lines = [], goal = skill ? S.skill(key).description : item.how;
   lines.push(`# ${c.title}：「${n(key)}」を${cur ? "作り直して" : "作って"}ください`, "", ...(item.why ? [`何のため: ${item.why}`] : []), ...(skill ? [`使う能力: ux-${skill}（${contract?.title?.replace(/^ux-\S+（|）$/g, "") ?? ""}）`] : []), `経路: ${c.routes.map(x => S.stack.playbooks[x].intent).join("、")}`, "", skill ? "## 手順（UX Stack の定義）" : "## 手順", contract?.body ?? goal ?? "", "");
   lines.push("## 入力");
-  for (const a of needs) { const i = r.info[a]; lines.push(i.cur ? `- ${n(a)}（${a}）第${i.cur.v}版・${S.labels.states[i.state]}・${i.cur.by.name}` : `- ${n(a)}（${a}）: 無い`); }
+  for (const a of needs) { const i = r.info[a]; lines.push(i.cur ? `- ${n(a)}（${a}）第${i.cur.v}版・${S.labels.states[i.state]}（${S.labels.stateHelp[i.state]}）・${i.cur.by.name}` : `- ${n(a)}（${a}）: 無い`); }
   if (!needs.length) lines.push("- 記録、いまの画面、聞き取りなどの一次資料。どれを見たかを出どころに書く");
   const lacks = needs.filter(a => !r.usable.has(a));
   lines.push("", "## 足りないもの");

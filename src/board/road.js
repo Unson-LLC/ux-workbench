@@ -24,7 +24,7 @@ export function roadView(m) {
 /** 開いた段階。項目を押す前は並び、押した後は左に並び、右に中身。 */
 function panel(m, p) {
   const { S, r, name } = m, item = p.keys.includes(m.item) ? m.item : null;
-  const line = k => { const s = r.info[k].step; return !s ? "済み" : s.ready ? m.short(s) : `${s.waits.map(name).join("・")}が先`; };
+  const line = k => { const s = r.info[k].step; return !s ? item ? "済み" : "" : s.ready ? m.short(s) : `${s.waits.map(name).join("・")}が先`; };
   const who = k => { const s = r.info[k].step; return s?.ready ? s.who === "human" ? "is-mine" : "is-ai" : ""; };
   const cards = p.keys.map(k => { const i = r.info[k]; return `<button class="im ${m.stateCls(k)} ${who(k)} ${m.fresh.has(k) ? "is-fresh" : ""}" data-item="${k}" aria-current="${k === item}"><b>${esc(name(k))}</b><span class="st">${m.mark(k)}${esc(m.state(k))}</span>${item ? "" : `<span class="im-w">${esc(S.item(k).why)}</span>`}<small>${who(k) === "is-mine" ? "<em>あなた</em>" : who(k) === "is-ai" ? "<em>AI</em>" : ""}${esc(line(k))}</small></button>`; }).join("");
   return `<section class="pn ${item ? "has-item" : ""}" aria-label="${esc(p.name)}"><div class="ims">${cards}</div>${item ? detail(m, p, item) : ""}</section>`;

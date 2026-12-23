@@ -2,7 +2,7 @@
 
 書き方は [Keep a Changelog](https://keepachangelog.com/ja/1.1.0/)、版の付け方は [Semantic Versioning](https://semver.org/lang/ja/) に沿います。
 
-## [0.3.0] - 未公開
+## [0.3.0] - 2026-12-23
 
 ### 追加
 

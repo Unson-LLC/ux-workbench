@@ -12,6 +12,20 @@
     },
     { "id": "verify", "name": "確かめる", "line": "実物を使ってもらい、効いたかを見る", "keys": [ "issues", "task", "finding", "baseline", "outcome", "impact" ] }
   ],
+  "routes": {
+    "discover": "課題を探る",
+    "new-service": "新しい仕事を設計する",
+    "extend": "機能を足す",
+    "diagnosis": "原因を調べる",
+    "surface-review": "画面を点検する",
+    "prototype": "1か所を試作する",
+    "redesign": "画面を作る",
+    "touch-up": "見た目を軽く直す",
+    "automation": "任せ方を決める",
+    "field-test": "使って試す",
+    "outcome": "効果を測る",
+    "compare": "事例を比べる"
+  },
   "items": {
     "brief": {
       "why": "何のために始めたかを、頼んだ人の言葉で残し、途中で目的がずれないようにする。",

@@ -126,7 +126,7 @@ function start() {
   function recompute() { r = review(S, c); L = layout(); }
 
   /* ───── 言葉 ───── */
-  const stateName = (k, state = r.info[k].state) => k === "decisions" && r.info[k].undecided ? `残り${r.info[k].undecided}` : !r.info[k].cur ? S.labels.states.Unknown : state === "Unknown" ? "分からない" : S.labels.stateByOutput?.[k]?.[state] ?? S.labels.states[state];
+  const stateName = (k, state = r.info[k].state) => k === "decisions" && r.info[k].undecided ? `残り${r.info[k].undecided}` : !r.info[k].cur ? S.labels.states.Unknown : state === "Unknown" ? "分からない" : state === "Valid" && r.info[k].step ? "途中" : S.labels.stateByOutput?.[k]?.[state] ?? S.labels.states[state];
   const stateCls = k => r.info[k].cur ? "s-" + r.info[k].state : "s-None";
   const count = k => openAsks(S, c, k).length;
   const DO = {
@@ -172,7 +172,7 @@ function start() {
   const linksOf = k => { const cur = latest(c, k); return cur?.inputs ? Object.keys(cur.inputs) : S.made(k) ? [...S.skill(k).requires, ...(c.extra?.[k] ?? [])] : []; };
 
   /* ───── 上の帯 ───── */
-  const label = c0 => c0.routes.map(x => stack.playbooks[x].intent).join(" ＋ ");
+  const label = c0 => c0.routes.map(S.route).join(" ＋ ");
   function bar() {
     $("#b-case").innerHTML = `<b>${esc(c.title)}</b><i class="dn"></i>`;
     $("#b-route").innerHTML = `<span>${esc(label(c))}</span><i class="dn"></i>`;
@@ -181,7 +181,7 @@ function start() {
   const usedGaps = () => r.checks.all.filter(g => r.needed.has(g.at.artifact));
   /** つながりの図の、印の読み方と数。道のりでは出さない。 */
   function now() {
-    const by = {}, w = { Verified: "決定・実証", Valid: "使える", Hypothesis: "仮説", Stale: "古い", Unknown: "分からない", None: "無い" };
+    const by = {}, w = { Verified: "決定・確認", Valid: "済み", Hypothesis: "仮説", Stale: "古い", Unknown: "分からない", None: "無い" };
     [...r.needed].forEach(k => { const s = r.info[k].cur ? r.info[k].state : "None"; by[s] = (by[s] ?? 0) + 1; });
     $("#now").innerHTML = Object.keys(w).filter(s => by[s]).map(s => `<span><i class="mk s-${s}" aria-hidden="true"></i>${w[s]}<b>${by[s]}</b></span>`).join("");
     const gaps = usedGaps().length, g = $("#b-gaps"); g.innerHTML = `見落とし<b>${gaps}</b>`; g.hidden = !gaps;
@@ -250,7 +250,7 @@ function start() {
     const item = k => { const i = r.info[k], s = i.step, hit = impact?.list.some(x => x.key === k); return `<button class="it ${stateCls(k)} ${isMine(k) ? "is-mine" : ""} ${fresh.has(k) ? "is-fresh" : ""} ${hit ? "is-hit" : ""}" data-open="${k}"><b>${esc(n(k))}</b><span class="st">${mark(k)}${esc(stateName(k))}</span><small>${isMine(k) ? SHORT[s.act] : i.state === "Stale" && i.cur ? esc(why(k)) : s && !s.ready ? `${esc(s.waits.map(n).join("・"))}を待っている` : esc(byline(i))}</small>${i.gaps.length ? `<em class="gap">抜け ${i.gaps.length}</em>` : ""}</button>`; };
     if (impact) { const hits = impact.list.map(x => x.key); $("#line").innerHTML = take(`「${esc(n(impact.key))}」を変えると古くなる`, hits.filter(k => r.needed.has(k))) + take("この経路では使わない", hits); return; }
     const steps = r.steps.map(s => s.key), order = [...S.keys].sort((a, b) => S.columns[a] - S.columns[b]), stale = order.filter(k => r.info[k].cur && r.info[k].state === "Stale" && r.needed.has(k));
-    $("#line").innerHTML = take("あなたの番", r.mine.map(s => s.key)) + take("AIの番", r.ais.map(s => s.key)) + take("古くなった", stale) + take("順番を待っている", steps) + take("使える", order.filter(k => r.needed.has(k))) + take("この経路では使わない", order.filter(k => S.made(k) || latest(c, k)), false);
+    $("#line").innerHTML = take("あなたの番", r.mine.map(s => s.key)) + take("AIの番", r.ais.map(s => s.key)) + take("古くなった", stale) + take("順番を待っている", steps) + take("済み", order.filter(k => r.needed.has(k))) + take("この経路では使わない", order.filter(k => S.made(k) || latest(c, k)), false);
   }
 
   /* ───── 開いた成果物 ───── */
@@ -335,7 +335,7 @@ function start() {
     if (narrow()) hush();
     popName = name; const el = $("#pop"); el.hidden = false; el.className = "p-" + name;
     if (name === "gaps") el.innerHTML = gapsPop();
-    if (name === "route") el.innerHTML = `<h2>どこまで進めるか</h2><div class="rt">${Object.entries(stack.playbooks).map(([k, b]) => `<label><input type="checkbox" data-route="${k}" ${c.routes.includes(k) ? "checked" : ""}><span>${esc(b.intent)}</span></label>`).join("")}</div>${Object.entries(c.extra).filter(([, v]) => v.length).map(([k, v]) => `<p class="na">足した順番：「${esc(n(k))}」の前に「${esc(v.map(n).join("・"))}」。${esc(c.extraReason ?? "")}</p>`).join("")}<p class="na">UX Stack ${esc(S.version)}</p>`;
+    if (name === "route") el.innerHTML = `<h2>どこまで進めるか</h2><div class="rt">${Object.keys(stack.playbooks).map(k => `<label><input type="checkbox" data-route="${k}" ${c.routes.includes(k) ? "checked" : ""}><span>${esc(S.route(k))}</span></label>`).join("")}</div>${Object.entries(c.extra).filter(([, v]) => v.length).map(([k, v]) => `<p class="na">足した順番：「${esc(n(k))}」の前に「${esc(v.map(n).join("・"))}」。${esc(c.extraReason ?? "")}</p>`).join("")}<p class="na">UX Stack ${esc(S.version)}</p>`;
     if (name === "case") el.innerHTML = `<h2>${esc(c.title)}</h2><p class="na">${esc(adapter.kind === "host" ? `変更は、${adapter.keeper}に残る` : adapter.status().label)}</p>${undo.length ? `<button data-do="undo">元に戻す：${esc(undo.at(-1).what)}</button>` : ""}<button data-do="edit-new">成果物を手で入れる</button>${adapter.live ? "" : '<button data-do="export">変更を書き出す</button><button data-do="import">変更を読み戻す</button><button data-do="reset">この案件を最初に戻す</button>'}`;
     lock(el); el.tabIndex = -1; el.focus({ preventScroll: true });
   }
