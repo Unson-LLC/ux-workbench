@@ -50,6 +50,8 @@ npx @unson/ux-workbench build my-case -o out.html # 1つのHTMLにまとめる
 npx @unson/ux-workbench import 変更.json my-case   # 画面で入れた変更を、案件に戻す
 ```
 
+**`npx ux-workbench` は別の作者のものです。必ず `@unson/` を付けてください。**
+
 案件は、成果物の版を書く `case.json` と、画像などを置く `assets/` です。画面の案を触って選ぶときは、`board.json`、`screen.js`、`screen.css` を足します。書き方は [docs/case-format.md](docs/case-format.md) にあります。
 
 ## AIと使う

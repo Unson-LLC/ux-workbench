@@ -35,7 +35,7 @@ my-case/
   screen.js  screen.css    board.json があるとき必須。案の画面
 ```
 
-`ux-workbench build my-case -o out.html` が、道具と案件を1つのHTMLにまとめます。
+`npx @unson/ux-workbench build my-case -o out.html` が、道具と案件を1つのHTMLにまとめます。
 出来たHTMLは外部と通信しません（CSPでも止めています）。
 
 ## 2. case.json（盤面）
@@ -337,7 +337,7 @@ UXWorkbench.defineScreen({
 
 - JSONで2MBまで。
 - 案件の側が新しくなっていたら、その成果物は案件の物を使います。外した変更は画面に知らせ、写せます。
-- `ux-workbench import 変更.json my-case` で、案件のフォルダへ戻せます。
+- `npx @unson/ux-workbench import 変更.json my-case` で、案件のフォルダへ戻せます。
 - 0.1 の判断（`uxw.decisions/1`）も、同じ `id` の案件で読み込めます。
 
 ## 7. AIへの依頼と、戻り（result）
@@ -381,13 +381,13 @@ const old = validateDecisions(value, { caseId: "bike-shop", caseData: data });  
 ### CLI
 
 ```text
-ux-workbench init <dir>
-ux-workbench check <dir>
-ux-workbench build <dir> -o out.html
-ux-workbench serve <dir> [--port 4173]      127.0.0.1 だけで待つ
-ux-workbench import <変更.json> <dir>       画面で書き出した変更を、案件に入れる
-ux-workbench skills <dir>                   UX Stack と手引きのスキルを写す。上書きしない
-ux-workbench upgrade <旧> <新> [--decisions 判断.json]
+npx @unson/ux-workbench init <dir>
+npx @unson/ux-workbench check <dir>
+npx @unson/ux-workbench build <dir> -o out.html
+npx @unson/ux-workbench serve <dir> [--port 4173]      127.0.0.1 だけで待つ
+npx @unson/ux-workbench import <変更.json> <dir>       画面で書き出した変更を、案件に入れる
+npx @unson/ux-workbench skills <dir>                   UX Stack と手引きのスキルを写す。上書きしない
+npx @unson/ux-workbench upgrade <旧> <新> [--decisions 判断.json]
 ```
 
 終了コードは、成功 0、検査や組み立ての失敗 1、使い方の誤り 2。
@@ -396,4 +396,4 @@ ux-workbench upgrade <旧> <新> [--decisions 判断.json]
 
 `case.json` の `schema` が `uxw.case/1` の案件は、0.1 と同じ画面で、同じ `uxw.decisions/1` を保存します。何も直さずに `check` `build` `serve` が使えます。
 
-`ux-workbench upgrade 旧 新` は、書いてあることだけを移します。事実、いまの画面、決めたことの3つが、どれも仮説（`Hypothesis`）として入ります。ほかの成果物は作りません。元のフォルダは変えません。
+`npx @unson/ux-workbench upgrade 旧 新` は、書いてあることだけを移します。事実、いまの画面、決めたことの3つが、どれも仮説（`Hypothesis`）として入ります。ほかの成果物は作りません。元のフォルダは変えません。
