@@ -1,7 +1,7 @@
 // AIとの会話に出す、道のりの案内。段階の名前、順番、いまの場所は、画面と同じ元（roadmap.ja.json と roadOf）から出す。
 // AIは、返ってきた短い文をそのまま伝えればよい。仮説と、人が確かめた物は、いつも分けて言う。
 import { latest, openAsks, review, roadOf } from "../board/work.js";
-import { STEPS, lapAsks, lapOf, lapPick, lapStep, sheetOf, thinOf } from "../board/lap.js";
+import { STEPS, lapAsks, lapOf, lapPick, lapStep, sheetOf, thinOf, toldOn } from "../board/lap.js";
 
 export const GETS = "見落としに1つ気づく、触れる案を2〜3個比べて1つ選ぶ、開発や同僚に渡せる1枚が手に入る";
 const settled = v => ["Verified", "Valid"].includes(v?.state) && !v.rejected, quoted = l => l.map(x => `「${x}」`).join("");
@@ -61,11 +61,11 @@ export function sayStatus(S, c) {
 /** まず1周の、下書きの後と、選んだ後。 */
 export function lapEnd(S, c) {
   if (!lapPick(c)) {
-    const asks = lapAsks(c).filter(a => !a.answer).length, options = c.board.questions[0].options.map(o => o.name);
-    return `できた物: ${quoted(S.stack.playbooks[S.lap].goals.filter(k => k !== "decisions").map(S.name))}の下書きと、触れる案${options.length}個（${options.join("、")}）。\nまだ仮説: 全部。気づいた見落としの候補は「${lapOf(c).missed[0]?.text ?? ""}」。\n次: あなたが、画面で${asks ? `${asks}つの問いに答え、` : ""}案を触って1つ選ぶ。選ぶと、渡せる1枚がすぐ画面に出る。ここに戻るのは、深めたいときだけでよい。`;
+    const asks = lapAsks(c).filter(a => !a.answer).length, options = c.board.questions[0].options.map(o => o.name), told = (latest(c, "evidence")?.content.facts ?? []).filter(f => f.kind === "guess" && toldOn(c, f)).length;
+    return `できた物: ${quoted(S.stack.playbooks[S.lap].goals.filter(k => k !== "decisions").map(S.name))}の下書きと、触れる案${options.length}個（${options.join("、")}）。\nまだ仮説: 全部${told ? `（推測のうち${told}件は、頼んだ人の答えがある。現場ではまだ確かめていない）` : ""}。気づいた見落としの候補は「${lapOf(c).missed[0]?.text ?? ""}」。\n次: あなたが、画面で${asks ? `${asks}つの問いに答え、` : ""}案を触って1つ選ぶ。選ぶと、渡せる1枚がすぐ画面に出る。ここに戻るのは、深めたいときだけでよい。`;
   }
   const s = sheetOf(S, c), open = s.guesses.filter(g => !g.told), told = s.guesses.length - open.length, next = thinOf(S, c).list[0];
-  return `できた物: 渡せる1枚。選んだ案は「${s.chosen.name}」（あなたが決めた）。\nまだ仮説: ${open.slice(0, 2).map(g => g.text).join("、") || "無い"}${open.length > 2 ? ` ほか${open.length - 2}` : ""}。${told ? `\n頼んだ人の答えだけで、現場では確かめていない物: ${told}件。` : ""}\n次に深めるなら: ${next ? `${S.phaseOf(next.key) + 1}段目「${S.phases[S.phaseOf(next.key)].name}」の「${S.name(next.key)}」。${next.why}` : "残っていない"}`;
+  return `できた物: 渡せる1枚。選んだ案は「${s.chosen.name}」（あなたが決めた）。\nまだ仮説: ${open.slice(0, 2).map(g => g.text.replace(/。$/, "")).join("、") || "無い"}${open.length > 2 ? ` ほか${open.length - 2}` : ""}。${told ? `\n頼んだ人の答えだけで、現場では確かめていない物: ${told}件。` : ""}\n次に深めるなら: ${next ? `${S.phaseOf(next.key) + 1}段目「${S.phases[S.phaseOf(next.key)].name}」の「${S.name(next.key)}」。${next.why}` : "残っていない"}`;
 }
 /** 1つ入れた後。段階の切れ目か、人の番になったときだけ言う。同じ段階の途中では何も言わない。 */
 export function sayAfter(S, c, key) {

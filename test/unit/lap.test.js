@@ -77,6 +77,7 @@ test("頼んだ人が答えた推測は、答えとして出し、確かめた�
   assert.equal((await ai("draft_first_lap", d)).error, undefined); const c = (await checkCase(dir)).case, about = () => sheetOf(S, c).guesses.find(g => /自分の電話/.test(g.text)); reviseDecisions(S, c, pickOption("way", "send"), me);
   assert.equal(about().key, true); answerAsk(S, c, "target", "q2", "分からない", me); assert.equal(about().key, true);
   c.asks.target.find(a => a.id === "q2").answer.text = "見られる"; assert.deepEqual([about().key, about().told, about().note], [undefined, true, "頼んだ人は「見られる」と答えた。現場ではまだ確かめていない"]); assert.match(sheetText(sheetOf(S, c)), /現場ではまだ確かめていない/);
+  const mid = clone(c); reviseDecisions(S, mid, x => { x.pick = {}; }, me); assert.match(lapEnd(S, mid), /まだ仮説: 全部（推測のうち1件は、頼んだ人の答えがある。現場ではまだ確かめていない）/);
   assert.equal(latest(c, "evidence").content.facts[1].kind, "guess"); assert.match(thinOf(S, c).list.find(x => x.key === "evidence").why, /1件は、頼んだ人の答えだけ/); assert.match(lapEnd(S, c), /現場では確かめていない物: 1件/); assert.ok(!/まだ仮説:.*自分の電話/.test(lapEnd(S, c)));
 });
 
