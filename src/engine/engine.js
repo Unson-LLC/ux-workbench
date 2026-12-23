@@ -231,19 +231,19 @@ function start(data) {
 
   function wires() {
     const curve = (a, b, color, w, dash) => { const m = (a[0] + b[0]) / 2; return `<path d="M${a} C${m},${a[1]} ${m},${b[1]} ${b}" fill="none" stroke="${color}" stroke-width="${w}" ${dash ? `stroke-dasharray="${dash}"` : ""} vector-effect="non-scaling-stroke"/>`; };
-    const reach = (x, to, y, color, w, dash) => x < to ? curve([x, y], [to, y], color, w, dash) : "";
+    const reachTo = (x, to, y, color, w, dash) => x < to ? curve([x, y], [to, y], color, w, dash) : "";
     const go = "#0b7a4b", idle = "#7b848d", soft = "#8f98a1", center = key => L.blocks[key].y + L.blocks[key].h / 2;
     const facts = [L.blocks.fact.r + 20, L.up.joinY], scope = [L.blocks.scope.x - 20, L.up.joinY];
     const baseIn = [L.blocks.base.x - 20, center("base")], baseOut = [L.blocks.base.r + 20, center("base")], res = [L.blocks.res.x - 20, center("res")];
     let h = ups.length ? "" : curve(facts, scope, idle, 1.5);
     ups.forEach(q => {
       const y = center(q.id), end = L.up.columnR + 20, p = S.pick[q.id], c = p ? go : idle, w = p ? 2.5 : 1.5;
-      h += curve(facts, [L.up.columnX - 20, y], idle, 1.5) + reach(L.blocks[q.id].r + 20, end, y, c, w) + curve([end, y], scope, c, w);
+      h += curve(facts, [L.up.columnX - 20, y], idle, 1.5) + reachTo(L.blocks[q.id].r + 20, end, y, c, w) + curve([end, y], scope, c, w);
     });
     h += curve([L.blocks.scope.r + 20, scope[1]], baseIn, idle, 1.5);
     downs.forEach(q => {
       const y = center(q.id), end = L.down.columnR + 20, p = S.pick[q.id];
-      h += curve(baseOut, [L.down.columnX - 20, y], idle, 1.5) + reach(L.blocks[q.id].r + 20, end, y, p ? go : soft, p ? 2.5 : 1.5, p ? "" : "4 5");
+      h += curve(baseOut, [L.down.columnX - 20, y], idle, 1.5) + reachTo(L.blocks[q.id].r + 20, end, y, p ? go : soft, p ? 2.5 : 1.5, p ? "" : "4 5");
       h += p ? curve([end, y], res, go, 2.5) : curve([end, y], res, soft, 1.5, "4 5");
     });
     $("#uxw-wires").innerHTML = h;
@@ -288,6 +288,11 @@ function start(data) {
     const { t, b } = room(), seen = (innerHeight - t - b) / least;
     frame(B.x, Math.min(top + h - seen, Math.max(top, item.y + item.h / 2 - seen / 2)), B.w, seen);
   }
+  /** 見出しは引くほど大きく描くので、右端の見出しと「残り」が切れない幅まで引き直す。 */
+  function reach(x, y, w, h) {
+    const right = () => Math.max(x + w, ...$$(".uxw-q", world).map(e => L.blocks[e.dataset.h].x + e.offsetWidth + 30 * Math.min(kMax, 1 / cam.z)));
+    for (let i = 0; i < 4 && right() * cam.z + cam.x > innerWidth - 8; i++) frame(x, y, right() - x, h);
+  }
   const COLUMNS = 1740;   // スマホの枠が4つ並ぶ幅
   function go(key, item) {
     place = key;
@@ -312,6 +317,7 @@ function start(data) {
     world.classList.toggle("is-focus", !!near);
     $$("[data-b],[data-h]", world).forEach(e => e.classList.toggle("is-here", !!near && near.includes(e.dataset.b || e.dataset.h)));
     sync();
+    if (key === "all") reach(0, 0, L.width, L.height); else if (key === "down") reach(L.down.x, L.down.y - 190, L.down.w, L.down.h + 250);
   }
   const roam = () => { world.classList.remove("is-focus"); $("#uxw-dock").classList.remove("is-slim"); };
   function zoomAt(z, cx, cy) { roam(); z = Math.min(2, Math.max(Math.min(.12, fit(L.width, L.height)), z)); const r = z / cam.z; cam = { z, x: cx - (cx - cam.x) * r, y: cy - (cy - cam.y) * r }; apply(); }

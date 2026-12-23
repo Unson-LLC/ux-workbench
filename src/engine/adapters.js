@@ -36,7 +36,7 @@ export function localAdapter(data, getStorage) {
  * 埋め込み先への保存。親とのやり取りは、最初の1往復だけ window で行い、以後は渡された port だけを使う。
  * onChange は、つながり方が変わったときに呼ばれる。
  */
-export function hostAdapter(data, { self, parent, onChange = () => {}, timeout = REPLY_TIMEOUT }) {
+export function hostAdapter(data, { self, parent, onChange = () => {}, timeout = REPLY_TIMEOUT, maxBytes = MAX_DECISIONS_BYTES }) {
   let port = null, revision = null, readOnly = true, user = "", stopped = null, count = 0, hostStatus = false;
   const waiting = new Map();
   let label = "埋め込み先の返事を待っています", connected = false;
@@ -96,8 +96,8 @@ export function hostAdapter(data, { self, parent, onChange = () => {}, timeout =
     save(decisions) {
       if (!port) return Promise.resolve({ ok: false, code: "unavailable", message: label });
       if (readOnly) return Promise.resolve({ ok: false, code: "forbidden", message: "" });
-      if (stopped) return Promise.resolve({ ok: false, code: stopped, message: "" });
-      if (byteLength(decisions) > MAX_DECISIONS_BYTES) return Promise.resolve({ ok: false, code: "invalid", message: "メモが大きすぎます（全体で256KBまで）" });
+      if (stopped) return Promise.resolve({ ok: false, code: stopped, told: true, message: "" });   // 止まったことは、埋め込み先が先に知らせている
+      if (byteLength(decisions) > maxBytes) return Promise.resolve({ ok: false, code: "invalid", message: `大きすぎます（全体で${maxBytes / 1024}KBまで）` });
       return new Promise(resolve => {
         const requestId = "r" + ++count;
         const timer = setTimeout(() => {
