@@ -2,10 +2,13 @@
 //   npm run images            両方
 //   npm run images -- assets  見本の中の画像だけ（組み立ての前に要る）
 import { chromium } from "@playwright/test";
-import { mkdir, readFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { createServer } from "node:http";
 import { buildCase } from "../src/cli/build.js";
+import { startPage } from "../src/cli/start.js";
 
 const root = fileURLToPath(new URL("../", import.meta.url)), only = process.argv[2];
 await Promise.all(["docs/images", "examples/bike-shop/assets"].map(d => mkdir(root + d, { recursive: true })));
@@ -34,12 +37,13 @@ async function captureDocs() {
   const shot = async (name, clip) => { await page.waitForTimeout(300); await page.screenshot({ path: `${root}docs/images/${name}.png`, ...(clip ? { clip } : {}) }); };
   await page.goto(`http://127.0.0.1:${server.address().port}/`); await page.waitForSelector('html[data-ready="1"]');
   await shot("road", { x: 0, y: 0, width: 1440, height: 680 });
-  await page.locator(".nx .pri").click(); await page.mouse.move(700, 5); await shot("item", { x: 0, y: 0, width: 1440, height: 800 });
-  await page.locator("[data-view=map]").click(); await shot("board");
-  await page.locator('[data-art="objects"]').click(); await shot("artifact");
-  await page.keyboard.press("Escape"); await page.locator('[data-art="decisions"]').click(); await page.locator('[data-tab="pick"]').click(); await shot("options");
-  await page.keyboard.press("Escape"); await page.locator('[data-art="evidence"]').click(); await page.locator('[data-do="impact"]').click(); await shot("impact");
+  await page.locator("[data-view=map]").click(); await page.locator('[data-art="evidence"]').click(); await page.locator('[data-do="impact"]').click(); await shot("impact");
   await page.close(); server.close();
+  // 入口と、見本の案の比較
+  const start = await startPage(await mkdtemp(join(tmpdir(), "uxw-images-")), 0), entry = await browser.newPage({ viewport: { width: 1440, height: 700 }, reducedMotion: "reduce" }), f = entry.frameLocator("iframe");
+  await entry.goto(start.url); await entry.evaluate(() => { document.querySelector("#where").textContent = "~/ux-case"; }); await entry.screenshot({ path: `${root}docs/images/start.png` });
+  await entry.locator("[data-sample=lap]").click(); await f.locator('[data-v="迎えの直前"]').click(); await f.locator("[data-do=lap-answer]").click(); await f.locator(".op").first().waitFor(); await entry.setViewportSize({ width: 1440, height: 1290 }); await entry.waitForTimeout(400); await entry.screenshot({ path: `${root}docs/images/lap.png` });
+  await entry.close(); await start.close();
 }
 if (only !== "docs") await captureAssets();
 if (only !== "assets") await captureDocs();

@@ -14,21 +14,28 @@ src/board/                 ブラウザで動く盤面。題材を一切知ら�
   work.js                  案件の状態、変更の影響、依頼文、取り込み、検査（DOMを使わない）
   views.js                 成果物の見せ方
   options.js               画面案の工程
+  lap.js                   まず1周。渡す、答える、選ぶ、1枚の4つの画面と、1枚の中身
   road.js                  道のり。段階、項目、4つの説明
   app.js  store.js         つながりの図と操作、ブラウザ内の保存
   roadmap.ja.json          段階の分け方と、項目ごとの「何のため」「要る情報」
   samples.ja.json          まだ無い項目に出す、架空の見本
   shapes.json              成果ごとの、書き方の見本
   labels.ja.json           日本語の名前
+src/lap/                   「まず1周」の案の画面のひな形（動きと部品）
 src/engine/                0.1 の形の案件を開く道具と、共通の部品（判断、保存先）
 src/cli/                   init / check / build / serve / mcp / import / skills / upgrade
   folder.js                案件フォルダの読み書き。serve と mcp は、ここだけを通って書く
   serve.js  live.*         手元の画面。案件の画面を枠に入れ、フォルダとつなぐ
+  start.js  start*.*       入口の画面
+  draft.js                 「まず1周」の下書きをまとめて入れる口と、案の質の検査
+  guide.js                 会話に出す道のりの案内
+  connect.js  presence.js  AIごとのつなぎ方と、いまだれが開いているかの札
   mcp.js                   AIの口
 src/index.js               Node から使う公開API
 scripts/stack/             UX Stack の取り込みと、公開用に直す決まり
 templates/basic/           init のひな形
-examples/<name>/           見本の案件（bike-shop はいまの形、library-desk は 0.1 の形）
+examples/<name>/           見本の案件（pickup-change は「まず1周」、bike-shop は道のりの先まで）
+test/cases-0.1/           0.1 の形の案件。見本ではなく、古い案件が開けて移せることの試験だけに使う
 ```
 
 案件は1フォルダです。
@@ -132,6 +139,16 @@ AIには分からないことを、1つずつ短く人に聞く所です。MCP�
 - `answer.by.kind` は `human` だけです。`answer.v` は、答えたときの成果物の版（まだ無ければ 0）です。それより新しい版ができるまで、AIの番として「答えを中身に入れる」が出ます。
 - 答えの無い問いがある項目は、人の番になります。
 - 依頼、事実、いまの画面などは、まだ何も無いとき、決まった問い（`roadmap.ja.json` の `ask`）が出ます。答えると、ここに書かれます。
+
+### 2.4 まず1周（first-lap）
+
+`routes` が `["first-lap"]` だけの案件は、4つの画面（渡す、答える、選ぶ、1枚）で開きます。UX Stack の経路ではなく、この道具が `roadmap.ja.json` の `playbooks` で足した物です。
+
+- 依頼（`brief`）の `content.material` に、渡した材料が入ります。`url`、`image`（`assets/` のファイル名）、`doc`（案件フォルダの `material.md`）のどれかです。材料が無いと選んだときは `none: true` です。
+- 決めたこと（`decisions`）の `content.lap` に、`missed`（見落とし）、`options`（案ごとの `idea`、`gain`、`lose`、`needs`）、`breaks`（人の答えが入ったとき、問いと答えごとに、前提が崩れる案とその理由）、`about`（問いごとに、聞いた推測の番号。答えても確認済みにはしない）、`checks`（次に確かめること）が入ります。
+- 問いは `asks.target` に、案は `board.json` の問い `way` に入ります。`screen.js` は道具が作ります。
+- 1枚はどこにも保存しません。`kind` が `guess` の事実、答えの無い問い、確かめていない目的は、いつも「まだ仮説のこと」に出ます。
+- 1周の後に深めると、`routes` に `redesign` が足されます。
 
 ## 3. board.json（画面案）
 
@@ -397,11 +414,26 @@ AIが `state` を書いてきても使いません。戻りは必ず `Hypothesis
 | `read_artifact` | 1つの項目の手順、もとにする中身と版、人の答えと判断、いまの中身、`content` の形、`base_version` |
 | `put_artifact` | 新しい版を入れる。必ず `Hypothesis`、`by.kind` は `ai` |
 | `ask_human` | 人への短い問いを置く（1回に3つ、答え待ちは1項目に5つまで） |
+| `draft_first_lap` | 「まず1周」の下書きをまとめて入れる。案件がまだ無ければ `start`（困りごとと材料）から作る。だめな所があれば何も書かずに全部返し、次からは直した所だけを受け取る |
 | `open_screen` | 画面を開くURLを返す。初めて呼ばれたときに、127.0.0.1 で `serve` と同じ物を始める |
 
 - 書く前に、`check` と同じ検査を通します。`base_version` か、`inputs` に書いた版が、いまの版と違えば、何も書かずに断ります。
 - `state`、`verdict`、画面案の `choices`（`why` を含む）、`ledger` の `approval`、問いの `answer` は書けません。いまある決定は、AIの版にそのまま引き継がれます。
+- 返り値の先頭に、人へ伝える短い案内（`tell_now`）が付くことがあります。段階の名前、番号、いまの場所は、画面と同じ元から作ります。つないで最初は道のりの全体、その後は段階の始めと終わりだけです。途中からの最初の `read_status` は、案内だけを返します。
+- `draft_first_lap` で人が選んだ後と、人が判断した項目があるときは、断ります。
 - 画像とHTMLは、AIが自分で `assets/` に置き、`content` にはファイル名を書きます。
+
+### 7.2 つなぎ方を手で書くとき
+
+画面に出る1行と同じ物です。`my-case` の場所は、`/` から始まる形で書きます。
+
+```bash
+claude mcp add ux-workbench -- npx -y @unson/ux-workbench mcp "$PWD/my-case"
+```
+
+```json
+{ "mcpServers": { "ux-workbench": { "command": "npx", "args": ["-y", "@unson/ux-workbench", "mcp", "/…/my-case"] } } }
+```
 
 ## 8. 公開API
 
@@ -433,6 +465,7 @@ const old = validateDecisions(value, { caseId: "bike-shop", caseData: data });  
 ### CLI
 
 ```text
+npx @unson/ux-workbench [start] [--port 4173] [--no-open]   入口の画面を開く
 npx @unson/ux-workbench init <dir> [--title 名前 [--route 経路]…]   --title があれば空の案件、無ければひな形
 npx @unson/ux-workbench mcp <dir>                      AIをつなぐ（MCP、標準入出力）
 npx @unson/ux-workbench check <dir>

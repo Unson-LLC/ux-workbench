@@ -18,7 +18,7 @@ const cli = (...args) => spawnSync(process.execPath, [join(root, "bin/ux-workben
 async function temp(t) { const dir = await mkdtemp(join(tmpdir(), "uxw-")); t.after(() => rm(dir, { recursive: true })); return dir; }
 
 test("見本とひな形は検査を通る", async () => {
-  for (const dir of ["examples/bike-shop", "examples/library-desk", "templates/basic"]) assert.deepEqual((await checkCase(join(root, dir))).errors, [], dir);
+  for (const dir of ["examples/pickup-change", "examples/bike-shop", "test/cases-0.1/library-desk", "templates/basic"]) assert.deepEqual((await checkCase(join(root, dir))).errors, [], dir);
 });
 
 test("case.json の誤りを見つける", async () => {
@@ -91,7 +91,7 @@ test("CLI: init → check → build、終了コード", async t => {
   assert.equal(cli("build", mine, "-o", out).status, 1);
   await mkdir(join(dir, "empty"));
   assert.match(cli("check", join(dir, "empty")).stderr, /case\.json がありません/);
-  for (const args of [[], ["build", mine], ["nope", mine], ["serve", mine, "--port", "x"], ["check", mine, "--nope"]]) assert.equal(cli(...args).status, 2, args.join(" "));
+  for (const args of [["start", mine], ["--port", "x"], ["build", mine], ["nope", mine], ["serve", mine, "--port", "x"], ["check", mine, "--nope"]]) assert.equal(cli(...args).status, 2, args.join(" "));
   assert.equal(cli("--help").status, 0);
 });
 

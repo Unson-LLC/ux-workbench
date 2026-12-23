@@ -13,7 +13,7 @@ const test = base.extend({
   shop: async ({ page }, use) => {
     const dir = await mkdtemp(join(tmpdir(), "uxw-live-")), problems = [];
     await cp(root + "examples/bike-shop", dir, { recursive: true });
-    const { url, close } = await serveCase(dir, 0), tools = createTools(dir);
+    const { url, close } = await serveCase(dir, 0), tools = createTools(dir); await tools.call("read_status", {}, "試験");
     page.on("console", m => { if (["error", "warning"].includes(m.type())) problems.push(m.text()); }); page.on("pageerror", e => problems.push(String(e)));
     page.on("request", r => { if (!r.url().startsWith(url) && !/^(data|blob):/.test(r.url())) problems.push("外部の読み込み: " + r.url()); });
     const f = page.frameLocator("iframe");
@@ -61,6 +61,16 @@ test("人が書いている途中にAIが書いても、どちらも消えない
   await shop.ai("put_artifact", { ...target("新しい目的"), base_version: 1 }); await expect(f.locator("#toast")).toContainText("新しくなった"); await expect(box).toHaveValue("店に電話して"); await expect(box).toBeFocused();
   await f.locator("#road [data-do=answer]").click(); await expect.poll(async () => (await shop.disk()).asks.authority[0].answer?.text).toBe("店に電話して");
   expect((await shop.disk()).artifacts.target.versions.length).toBe(2);
+});
+
+test("自分の保存の知らせが遅れて着いても、元に戻せる", async ({ page, shop }) => {
+  // 知らせだけを遅らせ、2つ目の保存の後に、1つ目の知らせが着くようにする
+  await page.addInitScript(() => { const Real = window.EventSource; window.EventSource = class extends Real { set onmessage(run) { super.onmessage = e => setTimeout(() => { run(e); window.told = (window.told ?? 0) + 1; }, 1500); } }; });
+  await shop.open("#item=authority"); const f = shop.f, act = name => f.locator(`#road [data-do="${name}"]`).first().click(), target = async () => (await shop.disk()).artifacts.target.versions[0].verdict;
+  await f.locator('[data-v="前の日までならよい"]').click(); await act("answer"); await expect(f.locator("#bar .sv")).toHaveText("保存しました"); await page.waitForTimeout(600);
+  await f.locator('[data-phase="aim"]').click(); await f.locator('.im[data-item="target"]').click(); await act("ok"); await f.locator("#j-why").fill("店主と読んだ"); await act("read"); await expect.poll(async () => (await target())?.why).toBe("店主と読んだ");
+  await expect.poll(() => page.evaluate(() => window.told)).toBeGreaterThanOrEqual(3); await page.waitForTimeout(200);
+  await f.locator("#b-case").click(); await f.locator("#pop [data-do=undo]").click(); await expect.poll(target).toBeFalsy();
 });
 
 test("見ている間にAIが新しい版を入れたら、見ていない版に判断を付けない", async ({ shop }) => {

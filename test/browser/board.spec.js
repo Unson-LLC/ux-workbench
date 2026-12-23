@@ -96,24 +96,24 @@ for (const [name, width, height] of SIZES) {
     }
   });
 
-  test(`${name}: 決定を変える前に影響を見せ、変えた枚数が上の数と合い、元に戻せる`, async ({ page, site }) => {
+  test(`${name}: 決定を変える前に影響を見せ、変えた件数が上の数と合い、元に戻せる`, async ({ page, site }) => {
     const w = await start(page, site, width, height), week = page.locator('[data-opt="pick.near"] [data-do=pick]');
     await expect(w.stale).toHaveCount(0);
     await w.go("decisions"); await page.locator('[data-tab="pick"]').click(); await week.click();
     await expect(w.dlg).toContainText("古くなる"); await w.act("dlg-close", "#dlg");
     await expect(page.locator('[data-opt="pick.week"]')).toHaveClass(/is-yes/);
     await week.click(); await w.act("ask-ok", "#dlg");
-    const told = Number(/(\d+)枚/.exec(await w.toast.textContent())[1]);
+    const told = Number(/(\d+)件/.exec(await w.toast.textContent())[1]);
     await w.home(); await expect(w.stale).toHaveText(String(told)); await w.look("変えた後");
     await page.locator("#toast [data-do=undo]").click(); await expect(w.stale).toHaveCount(0);
   });
 
-  test(`${name}: 上流の中身を変えると、知らせの枚数と「古い」の数が同じになる`, async ({ page, site }) => {
+  test(`${name}: 上流の中身を変えると、知らせの件数と「古い」の数が同じになる`, async ({ page, site }) => {
     const w = await start(page, site, width, height); await w.go("evidence"); await w.act("impact");
-    const seen = /(\d+)枚/.exec(await w.toast.textContent())[1]; await w.look("影響"); await w.act("impact-close", "#toast");
+    const seen = /(\d+)件/.exec(await w.toast.textContent())[1]; await w.look("影響"); await w.act("impact-close", "#toast");
     await w.go("evidence"); await w.act("edit"); const area = page.locator("#e-text"), data = JSON.parse(await area.inputValue());
-    data.facts[0].text += "（数え直した）"; data.facts.pop(); await area.fill(JSON.stringify(data)); await expect(page.locator("#e-imp")).toContainText(`${seen}枚`); await w.act("edit-ok", "#dlg");
-    await expect(w.toast).toContainText(`${seen}枚`); await expect(w.stale).toHaveText(seen); await page.waitForTimeout(350); await w.look("古くなった盤面");
+    data.facts[0].text += "（数え直した）"; data.facts.pop(); await area.fill(JSON.stringify(data)); await expect(page.locator("#e-imp")).toContainText(`${seen}件`); await w.act("edit-ok", "#dlg");
+    await expect(w.toast).toContainText(`${seen}件`); await expect(w.stale).toHaveText(seen); await page.waitForTimeout(350); await w.look("古くなった盤面");
     await w.go("evidence"); await w.act("versus"); await expect(page.locator(".df")).toContainText("消えた"); await expect(page.locator(".df")).toContainText("変わった"); await w.look("版を比べる");
   });
 

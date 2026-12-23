@@ -18,7 +18,7 @@ export function readStack({ stack, labels, contracts = {}, shapes = {}, roadmap 
   // 段階を書き忘れた成果も消さない。頼る物と同じか、後ろの段階に入れる
   for (const k of [...keys].sort((a, b) => columns[a] - columns[b])) if (!(k in at) && phases.length) { at[k] = Math.max(0, ...(made(k) ? stack.skills[provider[k]].requires : []).map(a => at[a] ?? 0)); phases[at[k]].keys.push(k); }
   const none = { why: "", needs: [] };
-  return { stack, labels, contracts, shapes, samples, version, provider, columns, keys, name, made, phases, phaseOf: k => at[k] ?? 0, item: k => roadmap.items[k] ?? none, route: k => roadmap.routes?.[k] ?? stack.playbooks[k].intent, skill: k => stack.skills[provider[k]] ?? null };
+  return { stack, lap: Object.keys(stack.playbooks).find(k => stack.playbooks[k].lap) ?? null, labels, contracts, shapes, samples, version, provider, columns, keys, name, made, phases, phaseOf: k => at[k] ?? 0, item: k => roadmap.items[k] ?? none, route: k => roadmap.routes?.[k] ?? stack.playbooks[k].intent, skill: k => stack.skills[provider[k]] ?? null };
 }
 
 export const latest = (c, k) => c.artifacts[k]?.versions.at(-1) ?? null;
@@ -127,7 +127,8 @@ export function roadOf(S, r) {
     const keys = p.keys.filter(k => r.needed.has(k)), left = keys.filter(k => r.info[k].step);
     return { id: p.id, name: p.name, line: p.line, keys, left, done: keys.length - left.length, human: left.filter(k => r.info[k].step.who === "human").length, ai: left.filter(k => r.info[k].step.who === "ai").length };
   }).filter(p => p.keys.length), at = r.next ? all.findIndex(p => p.keys.includes(r.next.key)) : -1;
-  return all.map((p, i) => ({ ...p, no: i + 1, state: !p.left.length ? "done" : i === at ? "now" : "later" }));
+  // 番号は、使わない段階も数えた通し番号。画面と会話で同じになる
+  return all.map((p, i) => ({ ...p, no: S.phases.findIndex(x => x.id === p.id) + 1, state: !p.left.length ? "done" : i === at ? "now" : "later" }));
 }
 
 const isBlank = v => v === null || v === undefined || v === "" || (Array.isArray(v) && !v.length) || (isObject(v) && !Object.keys(v).length);

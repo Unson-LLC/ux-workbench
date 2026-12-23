@@ -7,8 +7,11 @@ import { serveCase } from "./serve.js";
 import { runMcp } from "./mcp.js";
 import { importWork, upgradeCase } from "./move.js";
 import { copySkills } from "./skills.js";
+import { openBrowser, startPage } from "./start.js";
+import { endCleanly } from "./presence.js";
 
 const USAGE = `使い方
+  npx @unson/ux-workbench                             始める。見本を触るか、自分の題材で始めるかを、画面で選ぶ
   npx @unson/ux-workbench init <dir> --title 名前 [--route redesign]   空の案件を置く
   npx @unson/ux-workbench init <dir>                  書き方の例が入ったひな形を置く
   npx @unson/ux-workbench mcp <dir>                   AIをつなぐ（MCP、標準入出力）
@@ -25,11 +28,19 @@ npx ux-workbench は別の作者のものです。必ず @unson/ を付けてく
 export async function main(argv) {
   let parsed;
   try {
-    parsed = parseArgs({ args: argv, allowPositionals: true, options: { output: { type: "string", short: "o" }, port: { type: "string", short: "p" }, title: { type: "string" }, route: { type: "string", multiple: true }, decisions: { type: "string" }, help: { type: "boolean", short: "h" } } });
+    parsed = parseArgs({ args: argv, allowPositionals: true, options: { output: { type: "string", short: "o" }, port: { type: "string", short: "p" }, title: { type: "string" }, route: { type: "string", multiple: true }, decisions: { type: "string" }, "no-open": { type: "boolean" }, help: { type: "boolean", short: "h" } } });
   } catch (error) { console.error(error.message + "\n\n" + USAGE); return 2; }
-  const { values, positionals: [command, dir, second, ...rest] } = parsed;
+  const { values, positionals: [command = "start", dir, second, ...rest] } = parsed;
   if (values.help) { console.log(USAGE); return 0; }
   const port = values.port === undefined ? 4173 : Number(values.port);
+  if (command === "start" && !dir && Number.isInteger(port) && port >= 0 && port < 65536) {
+    try {
+      endCleanly(); const { url } = await startPage(process.cwd(), port);
+      console.log(`${url} を開いてください。このコマンドは、使い終わるまで動かしたままにします（止めるときは Ctrl+C）`);
+      if (process.stdout.isTTY && !values["no-open"] && !process.env.CI) openBrowser(url);
+      return undefined;
+    } catch (error) { console.error(error.message); return 1; }
+  }
   if (!["init", "check", "build", "serve", "mcp", "import", "skills", "upgrade"].includes(command) || !dir || ["import", "upgrade"].includes(command) !== !!second || rest.length || !(Number.isInteger(port) && port >= 0 && port < 65536) || (command === "build" && !values.output)) { console.error(USAGE); return 2; }
   const report = warnings => warnings.forEach(w => console.error("注意  " + w));
   try {
@@ -68,7 +79,7 @@ export async function main(argv) {
       const { errors, warnings } = await checkCase(dir);
       report(warnings);
       if (errors.length) { errors.forEach(e => console.error("エラー  " + e)); return 1; }
-      const { url } = await serveCase(dir, port);
+      endCleanly(); const { url } = await serveCase(dir, port);
       console.log(`${url} で開けます。画面での答えと変更は、案件フォルダに残ります。止めるときは Ctrl+C`);
       return undefined;   // 待ち続ける
     }

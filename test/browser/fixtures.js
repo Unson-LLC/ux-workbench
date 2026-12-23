@@ -38,7 +38,7 @@ export const test = base.extend({
   site: [async ({}, use) => {
     const pages = { "/host": HOST };
     // 0.1 の形の3つと、いまの形の2つ（/board は見本、/start はひな形）
-    for (const [path, dir] of [["/bike-shop", await legacyCase("examples/bike-shop")], ["/library-desk", root + "examples/library-desk"], ["/my-case", await legacyCase("templates/basic")], ["/board", root + "examples/bike-shop"], ["/start", root + "templates/basic"], ["/blank", await blankCase()]]) pages[path] = (await buildCase(dir)).html;
+    for (const [path, dir] of [["/bike-shop", await legacyCase("examples/bike-shop")], ["/library-desk", root + "test/cases-0.1/library-desk"], ["/my-case", await legacyCase("templates/basic")], ["/board", root + "examples/bike-shop"], ["/start", root + "templates/basic"], ["/blank", await blankCase()]]) pages[path] = (await buildCase(dir)).html;
     const server = createServer((q, r) => { const body = pages[q.url]; r.writeHead(body ? 200 : 404, { "content-type": "text/html; charset=utf-8" }).end(body); });
     await new Promise(done => server.listen(0, "127.0.0.1", done));
     await use({ url: `http://127.0.0.1:${server.address().port}`, pages });

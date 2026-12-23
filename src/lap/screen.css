@@ -1,0 +1,27 @@
+/* 「まず1周」の案の画面の部品。色は --a だけを案件に合わせる */
+.screen{--a:{{accent}};--t:#1b1f24;--s:#5b646e;--l:#d9dde1;--p:#f4f5f7;color:var(--t);font-size:15px;line-height:1.55;display:flex;flex-direction:column}
+.screen h1,.screen h2,.screen h3,.screen h4,.screen p,.screen ul,.screen ol,.screen dl,.screen dd{margin:0;padding:0}.screen ul,.screen ol{list-style:none}
+.screen h1{font-size:21px;line-height:1.4}.screen h2{font-size:18px;line-height:1.4}.screen h3{font-size:15px}.screen h1,.screen h2,.screen h3{font-weight:600}
+.screen button,.screen input,.screen select,.screen textarea{font:inherit;color:inherit}
+.screen button{border:0;background:none;padding:0;text-align:inherit}
+.screen .top{flex:none;min-height:54px;display:flex;align-items:center;gap:10px;padding:8px 18px;border-bottom:1px solid var(--l);font-weight:600}
+.screen .top button{color:var(--a);min-height:40px;font-weight:600}
+.screen .body{flex:1;min-height:0;overflow:auto;padding:18px;display:flex;flex-direction:column;gap:14px}.screen .body>*{flex:none}
+.screen .foot{flex:none;padding:12px 18px 20px;border-top:1px solid var(--l);display:flex;gap:10px}
+.screen .foot>*{flex:1}.screen .btn{min-height:50px;border-radius:12px;padding:0 18px;background:var(--a);color:#fff;font-weight:600;text-align:center}
+.screen .btn2{min-height:50px;border-radius:12px;padding:0 18px;box-shadow:inset 0 0 0 1.5px var(--a);color:var(--a);font-weight:600;text-align:center}
+.screen :disabled{background:#e7e9ec;color:#69717a;box-shadow:none;cursor:default}
+.screen .card{display:block;width:100%;border:1px solid var(--l);border-radius:12px;padding:14px 16px;background:#fff}
+.screen .list{border:1px solid var(--l);border-radius:12px;overflow:hidden}
+.screen .row{display:flex;width:100%;align-items:center;gap:12px;min-height:52px;padding:10px 16px;background:#fff}.screen .row+.row{border-top:1px solid var(--l)}.screen .row>:first-child{flex:1}
+.screen .list>.chip,.screen .list>.btn,.screen .list>.btn2{width:100%;border-radius:0;box-shadow:none}.screen .list>*+.chip{border-top:1px solid var(--l)}
+.screen .chips{display:flex;flex-wrap:wrap;gap:8px}
+.screen .chip{min-height:42px;padding:0 16px;border-radius:21px;box-shadow:inset 0 0 0 1px #a8b0b8;background:#fff}
+.screen [aria-pressed=true]{background:color-mix(in srgb,var(--a) 12%,#fff);box-shadow:inset 0 0 0 2px var(--a);font-weight:600}
+.screen .field{display:block;font-weight:600}.screen .field input:not([type=checkbox],[type=radio]),.screen .field select,.screen .field textarea{display:block;width:100%;min-height:46px;margin-top:6px;padding:9px 12px;border:1px solid #8d959d;border-radius:10px;background:#fff;font-weight:400}
+.screen .cols{display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:start}
+.screen .sub{color:var(--s);font-size:13.5px}.screen .big{font-size:26px;font-weight:600;line-height:1.35}
+.screen .note{background:var(--p);border-radius:10px;padding:12px 14px}.screen .tag{flex:none;align-self:flex-start;font-size:12.5px;font-weight:600;border-radius:6px;padding:2px 8px;background:var(--p);white-space:nowrap}
+.screen table{width:100%;border-collapse:collapse}.screen th,.screen td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--l)}.screen th{color:var(--s);font-size:13px;font-weight:600}
+/* 案ごとの足し */
+{{css}}

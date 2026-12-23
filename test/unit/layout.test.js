@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { layoutCase } from "../../src/engine/layout.js";
 
-const load = p => JSON.parse(readFileSync(new URL(`../../${p}/${p === "examples/library-desk" ? "case" : "board"}.json`, import.meta.url)));
+const load = p => JSON.parse(readFileSync(new URL(`../../${p}/${p === "test/cases-0.1/library-desk" ? "case" : "board"}.json`, import.meta.url)));
 const overlap = (a, b) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
 
 function sound(data, name) {
@@ -14,7 +14,7 @@ function sound(data, name) {
   return L;
 }
 
-test("見本とひな形は、重ならず、はみ出さない", () => ["examples/bike-shop", "examples/library-desk", "templates/basic"].forEach(p => sound(load(p), p)));
+test("見本とひな形は、重ならず、はみ出さない", () => ["examples/bike-shop", "test/cases-0.1/library-desk", "templates/basic"].forEach(p => sound(load(p), p)));
 
 test("自転車店の配置は、元の試作と同じ", () => {
   const L = layoutCase(load("examples/bike-shop"));

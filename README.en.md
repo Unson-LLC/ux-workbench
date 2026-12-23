@@ -8,48 +8,33 @@ Work through a UX project step by step with your AI. The AI gathers material and
 
 > The interface, the documentation below and UX Stack itself are currently in Japanese only. The content of a case can be in any language.
 
-## Connect your AI
+## Start
 
 You need Node.js 20 or later. Nothing else is installed.
 
 ```bash
-npx @unson/ux-workbench init my-case --title "Booking change"                      # an empty case
-claude mcp add ux-workbench -- npx -y @unson/ux-workbench mcp "$PWD/my-case"          # connect Claude Code
+npx @unson/ux-workbench
 ```
 
-For other MCP clients, add this (use an absolute path):
+A page opens with two choices.
 
-```json
-{ "mcpServers": { "ux-workbench": { "command": "npx", "args": ["-y", "@unson/ux-workbench", "mcp", "/…/my-case"] } } }
-```
+- **Try the example.** No AI needed. Notice something overlooked, compare options you can operate, and end with one page to hand over.
+- **Start with your own topic.** Write one sentence about what is wrong and give one piece of material: a URL, an image or some text (you can start without any). The page then shows one line that connects your AI (Claude Code, Codex, Cursor and others) and one sentence to ask it.
 
-Then repeat three things:
+![Three options side by side, each with what you gain, what you lose and the assumptions it rests on](docs/images/lap.png)
 
-1. **Ask.** “Move the UX Workbench case forward from this page and these meeting notes, and open the screen.” Your AI reads the material; the tool never fetches anything itself.
-2. **Look.** Open the URL it returns. Press a phase to see its items; press an item to see why it exists, the result (or a sample), what information it needs, and the next move. AI changes appear without reloading.
-3. **Answer.** Only what a person alone knows is asked, as short questions. Answers, confirmations and choices are stored in the case and read by the AI next.
+In this first lap the AI drafts everything at once and asks at most three questions. You answer by choosing, try two or three options and pick one. The result is one page: the chosen option, the ones you did not choose, what is still a hypothesis, what may have been overlooked, and what to check next. Below it, the thinnest parts are listed so you know where to go deeper along the six phases.
 
-![The “goal” item: the artifact on the left, required information and the confirm / wrong buttons on the right](docs/images/item.png)
+You can also just tell the connected AI that you want to start. It explains the road and where you are, and gives you a URL only when you have something to decide.
 
 **Whatever the AI writes is a hypothesis.** Only a person can confirm, decide or give a reason. If a version changed in the meantime, the write is refused and nothing is overwritten.
 
 **`npx ux-workbench` is a different package by a different author. Always include `@unson/`.**
 
-## Try the example
-
-```bash
-git clone https://github.com/Unson-LLC/ux-workbench.git
-cd ux-workbench
-node bin/ux-workbench.js serve examples/bike-shop
-```
-
-Open <http://127.0.0.1:4173/>. Answers are written to `examples/bike-shop/case.json`; `git checkout examples` restores it. The “つながり” (connections) view shows what depends on what, and what a change would make stale. The shop, the people and all numbers are fictional.
-
-![Four options for picking a new time](docs/images/options.png)
-
 ## Commands
 
 ```bash
+npx @unson/ux-workbench                           # open the start page
 npx @unson/ux-workbench init my-case --title Name # an empty case; without --title, a starter with examples
 npx @unson/ux-workbench mcp my-case               # connect an AI (MCP over stdio)
 npx @unson/ux-workbench serve my-case             # open without an AI; changes are saved to the case

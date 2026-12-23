@@ -21,7 +21,7 @@ async function temp(t) { const dir = await mkdtemp(join(tmpdir(), "uxw-")); t.af
 const change = base => { const c = clone(base); addVersion(S, c, "evidence", { content: { view: "markdown", text: "# 直した" }, by: me, state: "Valid" }); return c; };
 
 test("UX Stack は、同梱したスキルだけから読む", async () => {
-  assert.equal(Object.keys(S.stack.skills).length, 19); assert.equal(Object.keys(S.stack.playbooks).length, 12);
+  assert.equal(Object.keys(S.stack.skills).length, 19); assert.deepEqual(Object.keys(S.stack.playbooks).slice(0, 2), ["first-lap", "discover"]); assert.equal(Object.keys(S.stack.playbooks).length, 13);
   for (const k of Object.keys(S.stack.skills)) assert.ok(S.contracts[k].title.startsWith("ux-" + k) && S.contracts[k].body.length > 60, k);
   for (const k of S.keys) assert.ok(S.labels.outputs[k], `${k} の日本語の名前がない`);
   for (const k of [...Object.keys(S.stack.skills).map(x => S.stack.skills[x].output), "brief", "surface", "decisions", "content"]) { assert.ok(hasView(S.shapes[k]?.view), `${k} の形の見本がない`); }

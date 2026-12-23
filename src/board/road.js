@@ -6,19 +6,27 @@ import { digest, esc } from "./views.js";
 const SOURCE = { have: "もうある", ai: "AIが集められる", human: "人に聞く" };
 /**
  * m: { S, c, r, phase, item, drafts, live, small, name, mark, state, stateCls, say, preview, sample, why }
+ * focus は、「ここから深める」で押した項目と理由。その項目の、いまやること1つだけを上に出す。
  * live は、案件フォルダにつながっていて、AIが直接書けるとき。
  */
 export function roadView(m) {
-  const { S, r, name } = m, road = roadOf(S, r), next = r.next, open = road.find(p => p.id === m.phase) ?? null;
+  const { S, r, name } = m, road = roadOf(S, r), next = r.next, open = road.find(p => p.id === m.phase) ?? null, focus = m.focus?.key === m.item && r.info[m.item]?.step ? m.focus : null;
   const total = road.reduce((a, p) => a + p.keys.length, 0), left = road.reduce((a, p) => a + p.left.length, 0), human = road.reduce((a, p) => a + p.human, 0);
   const mine = next?.who === "human", turn = who => `<em class="tn is-${who}">${who === "human" ? "あなたの番" : "AIの番"}</em>`;
   const hero = `<section class="nx ${mine ? "is-mine" : ""} ${open ? "is-slim" : ""}"><div><p class="nx-t">次にやること${next ? turn(next.who) : ""}</p><h1>${next ? esc(m.say(next)) : "この進め方でやることは、全部終わった"}</h1>${next && !open ? `<p class="nx-w">${esc(S.item(next.key).why)}</p>` : ""}</div>${next && m.item !== next.key ? `<button class="pri" data-item="${next.key}">開く</button>` : ""}</section>`;
+  // 狭い画面では、項目が全画面で開くので、その先頭に出す
+  const only = focus && !m.small ? focusCard(m, focus) : "";
   const tally = `<p class="tl"><span><b>${total - left}</b> / ${total} 済み</span>${left ? `<span>残り <b>${left}</b></span><span>あなたの番 <b>${human}</b></span><span>AIの番 <b>${left - human}</b></span>` : ""}</p>`;
-  const stop = p => `<li class="ph is-${p.state} ${open === p ? "is-open" : ""}"><button data-phase="${p.id}" aria-expanded="${open === p}"><i class="no" aria-hidden="true">${p.state === "done" ? "" : p.no}</i><span class="ph-b"><small class="ph-h">${p.state === "now" ? "いまここ" : p.state === "done" ? "済み" : ""}</small><b>${esc(p.name)}</b><span class="ln">${esc(p.line)}</span><span class="pg"><span class="ds" aria-hidden="true">${p.keys.map(k => `<i class="${r.info[k].step ? r.info[k].cur ? "is-half" : "" : "is-on"}"></i>`).join("")}</span>${p.done} / ${p.keys.length} 済み</span>${p.left.length ? `<span class="wh">${p.human ? `<em class="is-human">あなた ${p.human}</em>` : ""}${p.ai ? `<em class="is-ai">AI ${p.ai}</em>` : ""}</span>` : ""}</span></button>${m.small && open === p ? panel(m, p) : ""}</li>`;
+  const stop = p => `<li class="ph is-${p.state} ${open === p ? "is-open" : ""}"><button data-phase="${p.id}" aria-expanded="${open === p}"><i class="no" aria-hidden="true">${p.state === "done" ? "" : p.no}</i><span class="ph-b"><small class="ph-h">${p.state === "now" ? "いまここ" : p.state === "done" ? "済み" : ""}</small><b>${esc(p.name)}</b><span class="ln">${esc(p.line)}</span><span class="pg"><span class="ds" aria-hidden="true">${p.keys.map(k => `<i class="${r.info[k].step ? r.info[k].cur ? "is-half" : "" : "is-on"}"></i>`).join("")}</span>${p.done} / ${p.keys.length} 済み</span>${p.left.length ? `<span class="wh">${p.human ? `<em class="is-human">あなた ${p.human}</em>` : ""}${p.ai ? `<em class="is-ai">AI ${p.ai}</em>` : ""}</span>` : ""}</span></button>${m.small && open === p ? panel({ ...m, focus }, p) : ""}</li>`;
   // 今回使わない段階も、全体の中での場所が分かるように、薄く残す
   const path = S.phases.map(p => { const own = road.find(x => x.id === p.id); return own ? stop(own) : `<li class="ph is-off"><div><i class="no" aria-hidden="true"></i><span class="ph-b"><small class="ph-h"></small><b>${esc(p.name)}</b><span class="ln">今回は使わない</span></span></div></li>`; }).join("");
   const rest = S.keys.filter(k => !r.needed.has(k) && (S.made(k) || r.info[k].cur));
-  return `${m.item && m.item === next?.key ? "" : hero}<div class="rd ${open ? "is-open" : ""}">${open ? "" : tally}<ol class="path">${path}</ol>${open && !m.small ? panel(m, open) : ""}</div>${rest.length ? `<details class="un"><summary>この進め方では使わない物 ${rest.length}</summary><p>${rest.map(k => `<button data-open="${k}">${esc(name(k))}</button>`).join("")}</p></details>` : ""}`;
+  return `${only || (focus || m.item && m.item === next?.key ? "" : hero)}<div class="rd ${open ? "is-open" : ""}">${open ? "" : tally}<ol class="path">${path}</ol>${open && !m.small ? panel({ ...m, focus }, open) : ""}</div>${rest.length ? `<details class="un"><summary>この進め方では使わない物 ${rest.length}</summary><p>${rest.map(k => `<button data-open="${k}">${esc(name(k))}</button>`).join("")}</p></details>` : ""}`;
+}
+
+function focusCard(m, { key, why }) {
+  const s = m.r.info[key].step, who = s.who === "human" ? "あなたの番" : "AIの番";
+  return `<section class="nx is-focus"><p class="nx-t">「${esc(m.name(key))}」を深める<em class="tn is-${s.who}">${who}</em></p><h1>${esc(m.say(s))}</h1>${why ? `<p class="nx-w">${esc(why)}</p>` : ""}<div class="nx-m">${move(m, key)}</div></section>`;
 }
 
 /** 開いた段階。項目を押す前は並び、押した後は左に並び、右に中身。 */
@@ -33,12 +41,12 @@ function panel(m, p) {
 function detail(m, p, k) {
   const { S, r, name } = m, i = r.info[k], sample = !i.cur && S.samples.items[k];
   const part = (n, title, body, more = "") => `<section class="d${n}"><h3><i>${n}</i>${title}${more}</h3>${body}</section>`;
-  return `<article class="dt" aria-labelledby="dt-name" tabindex="-1"><header><button class="bk" data-item="" aria-label="${esc(p.name)}へ戻る">←</button><h2 id="dt-name">${esc(name(k))}</h2><span class="st">${m.mark(k)}${esc(m.state(k))}</span></header><div class="dc"><div>
+  return `<article class="dt" aria-labelledby="dt-name" tabindex="-1"><header><button class="bk" data-item="" aria-label="${esc(p.name)}へ戻る">←</button><h2 id="dt-name">${esc(name(k))}</h2><span class="st">${m.mark(k)}${esc(m.state(k))}</span></header><div class="dc">${m.focus && m.small ? focusCard(m, m.focus) : ""}<div>
     ${part(1, "何のために", `<p class="d-why">${esc(S.item(k).why)}</p>`)}
     ${i.cur ? part(2, "できあがり", `<div class="pv" inert>${m.preview(k)}</div><button class="tx" data-open="${k}">全部見る・直す</button>`)
     : part(2, "できあがりの見本", sample ? `<div class="pv is-sample" inert>${m.sample(k)}</div><p class="nt">${esc(S.samples.note)}。この案件の中身ではない</p>` : "<p>見本は無い</p>", '<span class="sp-t">見本</span>')}</div><div>
     ${part(3, "要る情報", needs(m, k))}
-    ${part(4, "次の動き", move(m, k))}</div></div></article>`;
+    ${m.focus ? "" : part(4, "次の動き", move(m, k))}</div></div></article>`;
 }
 
 function needs(m, k) {
