@@ -4,7 +4,8 @@
 import { chromium } from "@playwright/test";
 import { mkdir, readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
-import { serveCase } from "../src/cli/serve.js";
+import { createServer } from "node:http";
+import { buildCase } from "../src/cli/build.js";
 
 const root = fileURLToPath(new URL("../", import.meta.url)), only = process.argv[2];
 await Promise.all(["docs/images", "examples/bike-shop/assets"].map(d => mkdir(root + d, { recursive: true })));
@@ -28,10 +29,13 @@ async function captureAssets() {
 }
 
 async function captureDocs() {
-  const { server, url } = await serveCase(root + "examples/bike-shop", 0), page = await browser.newPage({ viewport: { width: 1440, height: 900 }, reducedMotion: "reduce" });
-  const shot = async name => { await page.waitForTimeout(300); await page.screenshot({ path: `${root}docs/images/${name}.png` }); };
-  await page.goto(url); await page.waitForSelector('html[data-ready="1"]');
-  await shot("board");
+  const { html } = await buildCase(root + "examples/bike-shop"), page = await browser.newPage({ viewport: { width: 1440, height: 900 }, reducedMotion: "reduce" });
+  const server = createServer((q, r) => r.writeHead(200, { "content-type": "text/html; charset=utf-8" }).end(html)); await new Promise(done => server.listen(0, "127.0.0.1", done));
+  const shot = async (name, clip) => { await page.waitForTimeout(300); await page.screenshot({ path: `${root}docs/images/${name}.png`, ...(clip ? { clip } : {}) }); };
+  await page.goto(`http://127.0.0.1:${server.address().port}/`); await page.waitForSelector('html[data-ready="1"]');
+  await shot("road", { x: 0, y: 0, width: 1440, height: 680 });
+  await page.locator(".nx .pri").click(); await shot("item", { x: 0, y: 0, width: 1440, height: 800 });
+  await page.locator("[data-view=map]").click(); await shot("board");
   await page.locator('[data-art="objects"]').click(); await shot("artifact");
   await page.keyboard.press("Escape"); await page.locator('[data-art="decisions"]').click(); await page.locator('[data-tab="pick"]').click(); await shot("options");
   await page.keyboard.press("Escape"); await page.locator('[data-art="evidence"]').click(); await page.locator('[data-do="impact"]').click(); await shot("impact");

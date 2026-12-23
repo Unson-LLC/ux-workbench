@@ -14,11 +14,17 @@ src/board/                 ブラウザで動く盤面。題材を一切知ら�
   work.js                  案件の状態、変更の影響、依頼文、取り込み、検査（DOMを使わない）
   views.js                 成果物の見せ方
   options.js               画面案の工程
-  app.js  store.js         盤面と操作、ブラウザ内の保存
+  road.js                  道のり。段階、項目、4つの説明
+  app.js  store.js         つながりの図と操作、ブラウザ内の保存
+  roadmap.ja.json          段階の分け方と、項目ごとの「何のため」「要る情報」
+  samples.ja.json          まだ無い項目に出す、架空の見本
   shapes.json              成果ごとの、書き方の見本
   labels.ja.json           日本語の名前
 src/engine/                0.1 の形の案件を開く道具と、共通の部品（判断、保存先）
-src/cli/                   init / check / build / serve / import / skills / upgrade
+src/cli/                   init / check / build / serve / mcp / import / skills / upgrade
+  folder.js                案件フォルダの読み書き。serve と mcp は、ここだけを通って書く
+  serve.js  live.*         手元の画面。案件の画面を枠に入れ、フォルダとつなぐ
+  mcp.js                   AIの口
 src/index.js               Node から使う公開API
 scripts/stack/             UX Stack の取り込みと、公開用に直す決まり
 templates/basic/           init のひな形
@@ -52,6 +58,7 @@ my-case/
   "extra": { "flow": ["authority"] },   // 省略可。この案件だけ、先に要る成果を足す
   "extraReason": "…",              // extra があるとき必須
   "memo": { "states": "…" },       // 省略可。成果 → 人のメモ
+  "asks": { "authority": [ /* 2.3 */ ] },   // 省略可。成果 → 人への問いと答え
   "artifacts": {
     "states": {                    // 鍵は UX Stack の成果の名前
       "versions": [{               // 古い版から順。消さずに足す
@@ -106,6 +113,25 @@ my-case/
 
 `experience`、`objects`、`flow` がそろうと網羅の検査が、`mock` があると見せる前の検査が動きます。見つけた抜けは、その成果物の場所と一緒に「見落とし」に出ます。抜けは `check` のエラーにはなりません。
 UX Stack の検査に渡す照合表は、成果物の中身から道具が作ります。二重に書く必要はありません。
+
+### 2.3 人への問い（asks）
+
+AIには分からないことを、1つずつ短く人に聞く所です。MCPの `ask_human` か、画面で答えたときに書かれます。
+
+```jsonc
+"authority": [{
+  "id": "q1",                      // 英小文字と数字。同じ項目の中で重ねない
+  "text": "予約の取りやめを、お客さんが自分でしてよいですか",   // 120文字まで
+  "why": "決まりが見つからなかった", // 省略可。160文字まで
+  "choices": ["よい", "店に連絡してもらう"],   // 省略可。40文字までを2〜6個
+  "by": { "kind": "ai", "name": "AI（下書き）" }, "at": "2026-12-18",
+  "answer": { "text": "よい", "by": { "kind": "human", "name": "店主" }, "at": "2026-12-19", "v": 1 }   // 答えるまで無い
+}]
+```
+
+- `answer.by.kind` は `human` だけです。`answer.v` は、答えたときの成果物の版（まだ無ければ 0）です。それより新しい版ができるまで、AIの番として「答えを中身に入れる」が出ます。
+- 答えの無い問いがある項目は、人の番になります。
+- 依頼、事実、いまの画面などは、まだ何も無いとき、決まった問い（`roadmap.ja.json` の `ask`）が出ます。答えると、ここに書かれます。
 
 ## 3. board.json（画面案）
 
@@ -339,13 +365,15 @@ UXWorkbench.defineScreen({
   "routes": ["redesign"],                    // 経路を変えたときだけ
   "artifacts": { "states": { "versions": [ /* 2 と同じ */ ] } },   // 変えた成果物だけ。版は全部
   "from": { "states": "1a2b3c4d" },          // 変える前の中身の印。中は解釈しない
-  "memo": { "states": "…" }
+  "memo": { "states": "…" },
+  "asks": { "…": [] },                       // 問いか答えを変えたときだけ。全部
+  "removed": ["cause"]                       // もとの案件にあった成果物を消したときだけ
 }
 ```
 
 - JSONで2MBまで。
 - 案件の側が新しくなっていたら、その成果物は案件の物を使います。外した変更は画面に知らせ、写せます。
-- `npx @unson/ux-workbench import 変更.json my-case` で、案件のフォルダへ戻せます。
+- `serve` と `mcp` で開いた画面では、変更はすぐ案件フォルダに入ります。`build` したHTMLで入った変更は、書き出して `npx @unson/ux-workbench import 変更.json my-case` で戻せます。
 - 0.1 の判断（`uxw.decisions/1`）も、同じ `id` の案件で読み込めます。
 
 ## 7. AIへの依頼と、戻り（result）
@@ -358,6 +386,22 @@ UXWorkbench.defineScreen({
 ```
 
 AIが `state` を書いてきても使いません。戻りは必ず `Hypothesis` で入ります。
+
+### 7.1 MCP
+
+`npx -y @unson/ux-workbench mcp <dir>` は、標準入出力で話すMCPの口です。約束の版は 2026-07-28 と、`initialize` から始める 2025-11-25、2025-06-18、2025-03-26、2024-11-05 に答えます。使うのは道具（tools）だけなので、SDKは入れず、実行時の依存は0のままです。
+
+| 道具 | すること |
+|---|---|
+| `read_status` | 段階、次の番、AIができること、人を待っていること、新しい答え、見落とし |
+| `read_artifact` | 1つの項目の手順、もとにする中身と版、人の答えと判断、いまの中身、`content` の形、`base_version` |
+| `put_artifact` | 新しい版を入れる。必ず `Hypothesis`、`by.kind` は `ai` |
+| `ask_human` | 人への短い問いを置く（1回に3つ、答え待ちは1項目に5つまで） |
+| `open_screen` | 画面を開くURLを返す。初めて呼ばれたときに、127.0.0.1 で `serve` と同じ物を始める |
+
+- 書く前に、`check` と同じ検査を通します。`base_version` か、`inputs` に書いた版が、いまの版と違えば、何も書かずに断ります。
+- `state`、`verdict`、画面案の `choices`（`why` を含む）、`ledger` の `approval`、問いの `answer` は書けません。いまある決定は、AIの版にそのまま引き継がれます。
+- 画像とHTMLは、AIが自分で `assets/` に置き、`content` にはファイル名を書きます。
 
 ## 8. 公開API
 
@@ -389,10 +433,11 @@ const old = validateDecisions(value, { caseId: "bike-shop", caseData: data });  
 ### CLI
 
 ```text
-npx @unson/ux-workbench init <dir>
+npx @unson/ux-workbench init <dir> [--title 名前 [--route 経路]…]   --title があれば空の案件、無ければひな形
+npx @unson/ux-workbench mcp <dir>                      AIをつなぐ（MCP、標準入出力）
 npx @unson/ux-workbench check <dir>
 npx @unson/ux-workbench build <dir> -o out.html
-npx @unson/ux-workbench serve <dir> [--port 4173]      127.0.0.1 だけで待つ
+npx @unson/ux-workbench serve <dir> [--port 4173]      127.0.0.1 だけで待つ。変更は案件に残る
 npx @unson/ux-workbench import <変更.json> <dir>       画面で書き出した変更を、案件に入れる
 npx @unson/ux-workbench skills <dir>                   UX Stack と手引きのスキルを写す。上書きしない
 npx @unson/ux-workbench upgrade <旧> <新> [--decisions 判断.json]
