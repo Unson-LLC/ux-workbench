@@ -126,9 +126,9 @@ body:not(.is-map) :is(#view,#zoom,#now,#line){display:none!important}.is-map #ro
 .is-far .uxw-card .st .mk{zoom:calc(.74*var(--k))}
 .is-far .uxw-card.is-slim header{padding:calc(4px*var(--k)) calc(9px*var(--k)) 0;height:auto}.is-far .uxw-card.is-slim h2{font-size:calc(11.5px*var(--k))}.is-far .uxw-card.is-slim .st{font-size:calc(10.5px*var(--k))}
 .is-far .tile{display:flex;flex-direction:column;gap:calc(5px*var(--k));position:absolute;left:calc(9px*var(--k));right:calc(9px*var(--k));bottom:calc(7px*var(--k));top:calc(49px*var(--k))}
-.tile .mic{flex:1;min-height:0;display:flex;align-items:flex-start}.tile footer{display:flex;justify-content:space-between;align-items:center;font-size:calc(10.5px*var(--k));line-height:1.4;white-space:nowrap}
+.tile .mic{flex:1;min-height:0;display:flex;flex-direction:column;align-items:flex-start;gap:calc(2px*var(--k))}.mi-more{flex:none;font-size:calc(10.5px*var(--k));line-height:1.35;font-weight:600;white-space:nowrap;max-width:100%}.tile footer{display:flex;justify-content:space-between;align-items:center;font-size:calc(10.5px*var(--k));line-height:1.4;white-space:nowrap}
 .tile .gap{border-width:calc(1.2px*var(--k));border-radius:calc(4px*var(--k));padding:0 calc(4px*var(--k))}
-.mi-svg{width:100%;height:100%;max-height:220px}.mi-img{display:flex;gap:12px;height:100%;overflow:hidden}.mi-img img{height:100%;min-width:0;border-radius:8px;object-fit:cover;object-position:top}
+.mi-svg{width:100%;flex:1 1 0;min-height:0;max-height:220px}.mi-img{display:flex;gap:12px;flex:1 1 0;min-height:0;max-width:100%;overflow:hidden}.mi-img img{height:100%;min-width:0;border-radius:8px;object-fit:cover;object-position:top}
 .m-on{fill:currentColor;opacity:.62}.m-soft{fill:currentColor;opacity:.2}.m-hole{fill:none;stroke:currentColor;stroke-width:1.8}.m-line{stroke:currentColor;opacity:.4;stroke-width:1.2}.m-go{fill:var(--go)}.m-tick{fill:none;stroke:#fff;stroke-width:2.4}
 /* 寄ったとき：成果物の中身 */
 .body{position:absolute;left:28px;right:28px;top:84px;bottom:66px;overflow:hidden;-webkit-mask:linear-gradient(#000 88%,transparent);mask:linear-gradient(#000 88%,transparent)}

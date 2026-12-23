@@ -26,7 +26,8 @@ const cell = (label, html, cls = "") => `<td data-l="${esc(label)}" class="${cls
 
 let drawn = 0;
 function stateMap(c, tall) {
-  const nodes = rows(c.nodes), NW = tall ? 122 : 150, NH = 46, PX = tall ? 144 : 246, PY = tall ? 126 : 126, id = "ar" + ++drawn;
+  const nodes = rows(c.nodes).map(n => ({ ...n, col: Number(n.col) || 0, row: Number(n.row) || 0 })); if (!nodes.length) return '<p class="na">状態は、まだ無い</p>';
+  const NW = tall ? 122 : 150, NH = 46, PX = tall ? 144 : 246, PY = tall ? 126 : 126, id = "ar" + ++drawn;
   const spot = Object.fromEntries(nodes.map(n => [n.id, tall ? { x: n.row * PX + 5, y: n.col * PY + 22 } : { x: n.col * PX + 6, y: n.row * PY + 6 }]));
   const W = Math.max(...Object.values(spot).map(p => p.x)) + NW + 6, H = Math.max(...Object.values(spot).map(p => p.y)) + NH + 6;
   const pairs = new Set(rows(c.edges).map(e => e.from + ">" + e.to));
@@ -132,27 +133,58 @@ export function drawContent(content, ctx) {
   catch (error) { console.error("成果物を描けません", error); return '<div class="art"><p class="noimg">この形では描けません。「中身を変える」から、もとのデータを見られます。</p></div>'; }
 }
 
-/* ───── 引いて見たときの小さな姿。抜けは枠だけ、ある物は塗り ───── */
-const svg = (w, h, body) => `<svg class="mi-svg" viewBox="0 0 ${w} ${h}" preserveAspectRatio="xMinYMin" aria-hidden="true">${body}</svg>`;
+/* ───── 引いて見たときの小さな姿。抜けは枠だけ、ある物は塗り ─────
+   枠（160 × 66）は決まっているので、見分けられる大きさで描ける数だけ描き、残りは必ず「ほか◯件」と言う。
+   件数で割って縮めない。多いと負の大きさになり、黙って切ると全部に見える。 */
+const MW = 160, MH = 66, GAP = 2.4, LEAST = 3, WIDE = 4;
+/** 大きさ size の物を、枠の中に step おきに並べられる数。 */
+const room = (space, size, step) => Math.max(1, Math.floor((space - size) / step + 1e-6) + 1);
+const more = n => n > 0 ? `<small class="mi-more">ほか${n}件</small>` : "";
+/** left は、描けなかった件数。 */
+const svg = (body, left = 0) => `<svg class="mi-svg" viewBox="0 0 ${MW} ${MH}" preserveAspectRatio="xMinYMin" aria-hidden="true">${body}</svg>${more(left)}`;
 const box = (x, y, w, h, v) => v === "hole" ? `<rect x="${x + .9}" y="${y + .9}" width="${w - 1.8}" height="${h - 1.8}" class="m-hole"/>` : v ? `<rect x="${x}" y="${y}" width="${w}" height="${h}" class="${v === "soft" ? "m-soft" : "m-on"}"/>` : "";
-const grid = (cells, w = 160, h = 66) => { const n = cells.length, m = Math.max(1, ...cells.map(r => r.length)), g = 2.4, cw = (w - g * (m - 1)) / m, ch = Math.min(13, (h - g * (n - 1)) / n); return svg(w, h, cells.map((r, i) => r.map((v, j) => box(j * (cw + g), i * (ch + g), cw, ch, v)).join("")).join("")); };
+/** 行の終わり。続きがあるときは、最後の1つを点にする。 */
+const dots = (x, y, w, h) => [0, 1, 2].map(i => box(x + w * (.1 + i * .32), y + h / 2 - Math.min(h, w * .2) / 2, w * .16, Math.min(h, w * .2), "on")).join("");
+/** 1行が1件の表。行も列も、見分けられる大きさを下回る前に止める。 */
+const grid = cells => {
+  const own = cells.slice(0, room(MH, LEAST, LEAST + GAP)), n = own.length, most = room(MW, WIDE, WIDE + GAP), m = Math.min(most, Math.max(1, ...own.map(r => r.length)));
+  const cw = (MW - GAP * (m - 1)) / m, ch = Math.min(13, (MH - GAP * (n - 1)) / Math.max(1, n));
+  return svg(own.map((r, i) => r.slice(0, m).map((v, j) => (r.length > m && j === m - 1 ? dots : box)(j * (cw + GAP), i * (ch + GAP), cw, ch, v)).join("")).join(""), cells.length - n);
+};
+const pictures = (left, own) => `<div class="mi-img">${own}</div>${more(left)}`;
 const has = v => v ? "on" : "hole";
 const MICRO = {
-  facts: c => svg(160, 66, rows(c.facts).slice(0, 13).map((f, i) => { const col = i % 2, y = Math.floor(i / 2) * 9.4; return box(col * 82, y, 40 + ((f.text.length * 7) % 38), 5.6, f.kind === "guess" ? "hole" : "on"); }).join("")),
-  brief: () => svg(160, 66, [140, 152, 96].map((w, i) => box(0, i * 14, w, 7, "on")).join("")), target: () => svg(160, 66, [152, 110].map((w, i) => box(0, i * 14, w, 7, "on")).join("") + [0, 1, 2].map(i => box(i * 40, 38, 34, 14, "hole")).join("")),
+  facts: c => { const l = rows(c.facts), own = l.slice(0, 2 * room(MH, 5.6, 9.4)); return svg(own.map((f, i) => { const col = i % 2, y = Math.floor(i / 2) * 9.4; return box(col * 82, y, 40 + ((f.text.length * 7) % 38), 5.6, f.kind === "guess" ? "hole" : "on"); }).join(""), l.length - own.length); },
+  brief: () => svg([140, 152, 96].map((w, i) => box(0, i * 14, w, 7, "on")).join("")), target: () => svg([152, 110].map((w, i) => box(0, i * 14, w, 7, "on")).join("") + [0, 1, 2].map(i => box(i * 40, 38, 34, 14, "hole")).join("")),
   roles: c => grid(rows(c.roles).map(r => [r.goal, r.fear, r.duty, r.power, r.veto].map(has))),
   rules: c => grid(rows(c.rules).map(r => ["on", "on", r.hit ? "on" : "hole"])), authority: c => grid(rows(c.acts).map(a => [a.run, a.approve, a.undo, a.fail].map(has))),
   compare: c => grid(rows(c.rows).map(r => ["keep", "drop", "auto", "hand"].map(k => r.pick === k ? "on" : r[k] ? "soft" : 0))),
-  states: c => { const n = rows(c.nodes), p = Object.fromEntries(n.map(x => [x.id, [x.col * 42, x.row * 25]])); return svg(160, 66, rows(c.edges).filter(e => p[e.from] && p[e.to]).map(e => `<path d="M${p[e.from][0] + 16} ${p[e.from][1] + 7}L${p[e.to][0] + 16} ${p[e.to][1] + 7}" class="m-line"/>`).join("") + n.map(x => box(...p[x.id], 32, 14, x.kind === "risk" ? "hole" : "on")).join("")); },
-  experience: (c, ctx) => { const off = unlinked(ctx); return svg(160, 66, Object.keys(STAGES).map((st, i) => { const l = rows(c.stories).filter(s => s.stage === st); return l.length ? l.map((s, j) => box(i * 33, j * 9.6, 28, 7.4, off.has(s.id) ? "hole" : s.slice === "mvp" ? "on" : "soft")).join("") : box(i * 33, 0, 28, 60, "hole"); }).join("")); },
+  states: c => {
+    // 少しはみ出す図は縮めて全部を描く。それでも入らない分は、件数で言う
+    const all = rows(c.nodes).map(x => ({ ...x, x: (Number(x.col) || 0) * 42, y: (Number(x.row) || 0) * 25 })), k = Math.max(.6, Math.min(1, MW / Math.max(1, ...all.map(x => x.x + 32)), MH / Math.max(1, ...all.map(x => x.y + 14))));
+    const own = all.filter(x => x.x >= 0 && x.y >= 0 && (x.x + 32) * k <= MW + .01 && (x.y + 14) * k <= MH + .01), p = Object.fromEntries(own.map(x => [x.id, x]));
+    return svg(rows(c.edges).filter(e => p[e.from] && p[e.to]).map(e => `<path d="M${(p[e.from].x + 16) * k} ${(p[e.from].y + 7) * k}L${(p[e.to].x + 16) * k} ${(p[e.to].y + 7) * k}" class="m-line"/>`).join("") + own.map(x => box(x.x * k, x.y * k, 32 * k, 14 * k, x.kind === "risk" ? "hole" : "on")).join(""), all.length - own.length);
+  },
+  experience: (c, ctx) => {
+    const off = unlinked(ctx), most = room(MH, 7.4, 9.6), stages = Object.keys(STAGES).map(st => rows(c.stories).filter(s => s.stage === st));
+    return svg(stages.map((l, i) => l.length ? l.slice(0, most).map((s, j) => box(i * 33, j * 9.6, 28, 7.4, off.has(s.id) ? "hole" : s.slice === "mvp" ? "on" : "soft")).join("") : box(i * 33, 0, 28, 60, "hole")).join(""), stages.reduce((a, l) => a + Math.max(0, l.length - most), 0));
+  },
   objects: (c, ctx) => { const off = unlinked(ctx); return grid(rows(c.objects).map(o => Object.keys(LIFECYCLE_OPS).map(k => { const x = o.operations?.[k]; return !x?.status || off.has(`${o.name}.${k}`) ? "hole" : x.status === "mvp" ? "on" : "soft"; }))); },
   ia: c => grid(rows(c.judgments).map(j => [...list(j.seen).map(() => "on"), ...list(j.away).map(() => "hole")])),
-  flow: (c, ctx) => { const f = rows(c.flows), miss = ctx.gaps("flow").filter(g => g.at.story || g.at.op).length; return svg(160, 66, f.map((x, i) => list(x.steps).map((s, j) => box(j * 17, i * 8, 14, 5.4, "on")).join("")).join("") + Array.from({ length: miss }, (_, i) => box(104 + (i % 3) * 19, Math.floor(i / 3) * 13, 16, 10, "hole")).join("")); },
+  flow: (c, ctx) => {
+    // 右は、流れに入っていない物の枠。全部の数は、カードの下の「抜け」に出る。あるときは、手順をその手前で止める
+    const all = rows(c.flows), f = all.slice(0, room(MH, 5.4, 8)), miss = ctx.gaps("flow").filter(g => g.at.story || g.at.op).length, holes = Math.min(miss, 3 * room(MH, 10, 13)), most = room(miss ? 100 : MW, 14, 17);
+    return svg(f.map((x, i) => list(x.steps).slice(0, most).map((s, j) => (list(x.steps).length > most && j === most - 1 ? dots : box)(j * 17, i * 8, 14, 5.4, "on")).join("")).join("") + Array.from({ length: holes }, (_, i) => box(104 + (i % 3) * 19, Math.floor(i / 3) * 13, 16, 10, "hole")).join(""), all.length - f.length);
+  },
   content: c => grid(rows(c.rows).map(r => ["on", Number.isInteger(r.real) ? "on" : "hole"])),
-  tokens: c => svg(160, 66, rows(c.colors).slice(0, 10).map((x, i) => `<rect x="${(i % 5) * 33}" y="${Math.floor(i / 5) * 30}" width="28" height="25" rx="3" fill="${/^#[0-9a-f]{3,8}$/i.test(x.value) ? x.value : "#fff"}" stroke="#b9bec4" stroke-width=".8"/>`).join("")),
-  gallery: (c, ctx) => `<div class="mi-img">${rows(c.images).filter((x, i, a) => i < 4 && (ctx.wide(a[0].asset) ? i < 1 || !ctx.wide(x.asset) : true)).slice(0, 3).map(i => image(ctx, i.asset, "")).join("")}</div>`,
-  issues: (c, ctx) => `<div class="mi-img">${rows(c.screens).slice(0, 3).map(i => image(ctx, i.asset, "")).join("")}</div>`,
-  decisions: (c, ctx) => { const q = ctx.questions(c); if (!q) return grid(rows(c.ledger?.decisions).map(d => ["on", d.status === "kept" ? "on" : "soft"])); const x = i => 14 + (i % 5) * 33, y = i => 14 + Math.floor(i / 5) * 28; return svg(160, 66, q.map((done, i) => `<circle cx="${x(i)}" cy="${y(i)}" r="11" class="${done ? "m-go" : "m-hole"}"/>${done ? `<path d="M${x(i) - 5.5} ${y(i)}l4 4.4 7-8" class="m-tick"/>` : ""}`).join("")); },
-  live: () => svg(160, 66, box(0, 0, 38, 64, "soft") + box(5, 8, 28, 6, "on") + box(5, 20, 28, 6, "on") + box(5, 50, 28, 8, "on"))
+  tokens: c => { const l = rows(c.colors), own = l.slice(0, 5 * room(MH, 25, 30)); return svg(own.map((x, i) => `<rect x="${(i % 5) * 33}" y="${Math.floor(i / 5) * 30}" width="28" height="25" rx="3" fill="${/^#[0-9a-f]{3,8}$/i.test(x.value) ? x.value : "#fff"}" stroke="#b9bec4" stroke-width=".8"/>`).join(""), l.length - own.length); },
+  gallery: (c, ctx) => { const l = rows(c.images), own = l.filter((x, i, a) => i < 4 && (ctx.wide(a[0].asset) ? i < 1 || !ctx.wide(x.asset) : true)).slice(0, 3); return pictures(l.length - own.length, own.map(i => image(ctx, i.asset, "")).join("")); },
+  issues: (c, ctx) => { const l = rows(c.screens), own = l.slice(0, 3); return pictures(l.length - own.length, own.map(i => image(ctx, i.asset, "")).join("")); },
+  decisions: (c, ctx) => {
+    const q = ctx.questions(c); if (!q) return grid(rows(c.ledger?.decisions).map(d => ["on", d.status === "kept" ? "on" : "soft"]));
+    const own = q.slice(0, 5 * room(MH, 25, 28)), x = i => 14 + (i % 5) * 33, y = i => 14 + Math.floor(i / 5) * 28;
+    return svg(own.map((done, i) => `<circle cx="${x(i)}" cy="${y(i)}" r="11" class="${done ? "m-go" : "m-hole"}"/>${done ? `<path d="M${x(i) - 5.5} ${y(i)}l4 4.4 7-8" class="m-tick"/>` : ""}`).join(""), q.length - own.length);
+  },
+  live: () => svg(box(0, 0, 38, 64, "soft") + box(5, 8, 28, 6, "on") + box(5, 20, 28, 6, "on") + box(5, 50, 28, 8, "on"))
 };
 export function drawMicro(content, ctx) { try { return MICRO[content?.view]?.(content, ctx) ?? MICRO.brief(content, ctx); } catch { return ""; } }
