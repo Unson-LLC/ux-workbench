@@ -143,8 +143,8 @@ AIには分からないことを、1つずつ短く人に聞く所です。MCP�
 
 `routes` が `["first-lap"]` だけの案件は、4つの画面（渡す、答える、選ぶ、1枚）で開きます。UX Stack の経路ではなく、この道具が `roadmap.ja.json` の `playbooks` で足した物です。
 
-- 依頼（`brief`）の `content.material` に、渡した材料が入ります。`url`、`image`（`assets/` のファイル名）、`doc`（案件フォルダの `material.md`）のどれかです。
-- 決めたこと（`decisions`）の `content.lap` に、`missed`（見落とし）、`options`（案ごとの `idea`、`gain`、`lose`、`needs`）、`fits`（答えごとに合う案）、`checks`（次に確かめること）が入ります。
+- 依頼（`brief`）の `content.material` に、渡した材料が入ります。`url`、`image`（`assets/` のファイル名）、`doc`（案件フォルダの `material.md`）のどれかです。材料が無いと選んだときは `none: true` です。
+- 決めたこと（`decisions`）の `content.lap` に、`missed`（見落とし）、`options`（案ごとの `idea`、`gain`、`lose`、`needs`）、`breaks`（問いと答えごとに、前提が崩れる案とその理由）、`checks`（次に確かめること）が入ります。
 - 問いは `asks.target` に、案は `board.json` の問い `way` に入ります。`screen.js` は道具が作ります。
 - 1枚はどこにも保存しません。`kind` が `guess` の事実、答えの無い問い、確かめていない目的は、いつも「まだ仮説のこと」に出ます。
 - 1周の後に深めると、`routes` に `redesign` が足されます。

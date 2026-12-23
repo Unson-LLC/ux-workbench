@@ -18,10 +18,15 @@ for (const [width, height] of [[1440, 900], [390, 844]]) {
   test(`見本: AI無しで、問い、案、1枚、深める所まで行ける ${width}px`, async ({ page, entry: { parent, f } }) => {
     const sound = async () => { await page.waitForTimeout(120); expect(await f.locator("body").evaluate(geometry)).toEqual([]); };
     await page.setViewportSize({ width, height }); await page.locator("[data-sample=lap]").click(); await expect(f.locator("h1")).toHaveText("見落としていませんか"); await sound();
-    await f.locator('[data-v="迎えの直前"]').click(); await f.locator("[data-do=lap-answer]").click(); await expect(f.locator(".op")).toHaveCount(3); await expect(f.locator('[data-opt="send"] dl')).toContainText("「迎えの直前」には合わない"); await sound();
+    await f.locator('[data-v="迎えの直前"]').click(); await f.locator("[data-do=lap-answer]").click(); await expect(f.locator(".op")).toHaveCount(3); await expect(f.locator('[data-opt="send"] dl')).toContainText("直前に送っても、先生が一覧を見る前に着いてしまう"); await sound();
     const a = f.locator('[data-opt="send"]'); await expect(a.locator('[data-go="sent"]')).toBeDisabled(); await a.locator('[data-value="17:00"]').click(); await a.locator("input").pressSequentially("祖母"); await expect(a.locator("input")).toBeFocused(); await a.locator('[data-go="sent"]').click(); await expect(a.locator(".big")).toHaveText("17:00 に変更"); await expect(a.locator(".card")).toContainText("祖母");
     await f.locator('[data-opt="soon"] [data-do=lap-pick]').click(); await expect(f.locator(".sh-o b")).toContainText("着く前に知らせる"); await expect(f.locator(".sh-g")).toContainText("選んだ案が頼っている"); await expect(f.locator(".sh-r")).toHaveCount(2); await expect(f.locator(".dp-r li")).toHaveCount(6); await sound();
-    await f.locator("[data-deep]").first().click(); await expect(f.locator(".dt h2")).toHaveText("事実"); if (width < 760) await f.locator(".dt .bk").click(); await f.locator("[data-view=lap]").click(); await expect(f.locator(".sh")).toBeVisible(); expect(await readdir(parent)).toEqual([]);
+    await f.locator("[data-deep]").first().click(); await expect(f.locator(".dt h2")).toHaveText("事実"); await expect(f.locator(".nx")).toHaveCount(1); await expect(f.locator(".is-focus")).toContainText("「事実」を深める"); await expect(f.locator(".is-focus .nx-w")).toContainText("推測"); await expect(f.locator(".d4")).toHaveCount(0); await expect(f.locator(".is-focus [data-do=ok]")).toBeVisible(); await sound(); if (width < 760) await f.locator(".dt .bk").click(); await f.locator("[data-view=lap]").click(); await expect(f.locator(".sh")).toBeVisible(); expect(await readdir(parent)).toEqual([]);
+  });
+
+  test(`材料が無くても、1文だけで始められる ${width}px`, async ({ page, entry: { parent, f } }) => {
+    await page.setViewportSize({ width, height }); await page.locator("#trouble").fill(trouble); await page.locator("#new .pri").click(); await expect(page.locator(".er")).toContainText("「無い」を選べます"); await page.locator("[data-kind=none]").click(); await page.locator("#new .pri").click(); await expect(f.locator("#cn-line")).toBeVisible();
+    const tools = createTools(join(parent, "ux-case")), { value } = await tools.call("read_status", {}, "試験"); expect(value.lap.material).toEqual({ trouble, none: true }); await tools.close();
   });
 
   test(`自分の題材: つなぎ方が出て、つながると変わり、下書きが自動で出て、ファイルになる ${width}px`, async ({ page, entry: { parent, f } }) => {

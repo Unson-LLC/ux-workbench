@@ -13,7 +13,7 @@ import { DRAFT_FULL, DRAFT_GUIDE, DRAFT_SCHEMA, mergeDraft, putDraft } from "./d
 import { sayAfter, sayStatus, lapEnd } from "./guide.js";
 import { startCase } from "./start.js";
 import { dropTag, putTag, readTag } from "./presence.js";
-import { fitOf, lapAsks, lapOf, lapPick, sheetOf, sheetText, thinOf } from "../board/lap.js";
+import { brokenBy, lapAsks, lapOf, lapPick, sheetOf, sheetText, thinOf } from "../board/lap.js";
 
 const MODERN = ["2026-07-28"], LEGACY = ["2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05"], META = "io.modelcontextprotocol/";
 const MAX_OPEN = 5;
@@ -84,11 +84,11 @@ export function createTools(dir, { serve = serveCase } = {}) {
   async function lapStatus({ S, case: c }) {
     const chosen = lapPick(c), brief = latest(c, "brief")?.content ?? {}, m = brief.material ?? {}, base = { title: c.title, base_version: latest(c, "decisions")?.v ?? 0 }, wish = decisionsOf(c)?.ask.way;
     const told = lapAsks(c).filter(a => a.answer).map(a => ({ question: a.text, answer: a.answer.text }));
-    const material = { trouble: brief.quote ?? "", ...(m.url ? { url: m.url } : {}), ...(m.image ? { image: resolve(dir, "assets", m.image), asset: m.image } : {}), ...(m.doc ? { text: await materialText(m) } : {}) };
+    const material = { trouble: brief.quote ?? "", ...(m.url ? { url: m.url } : {}), ...(m.image ? { image: resolve(dir, "assets", m.image), asset: m.image } : {}), ...(m.doc ? { text: await materialText(m) } : {}), ...(m.none ? { none: true } : {}) };
     if (!lapOf(c)) return { turn: "AI", todo: "tell_now を会話に書いてから、材料を読み、draft_first_lap を1回呼ぶ", ...base, material, assets_folder: resolve(dir, "assets"), guide: DRAFT_GUIDE };
     if (chosen) return { turn: "済み", todo: "1周は終わり。人に続きを頼まれたら、deepen_next の上から1つずつ、read_artifact と put_artifact で進める", ...base, answers: told, sheet: sheetText(sheetOf(S, c)), deepen_next: thinOf(S, c).list.slice(0, 3).map(x => ({ item: x.key, name: S.name(x.key), why: x.why })) };
     if (wish) return { turn: "AI", todo: "人が別の案を頼んだ。draft_first_lap で options などを作り直す（変えない所も送る）", ...base, wish, answers: told, material, guide: DRAFT_GUIDE };
-    const none = c.board.questions[0].options.every(o => fitOf(c, o.id).no.length);
+    const none = c.board.questions[0].options.every(o => brokenBy(c, o.id).length);
     return { turn: "人", todo: "人が画面で答えて、案を選ぶのを待つ", ...base, answers: told, ...(none ? { note: "どの案も、人の答えのどれかに合っていない。人に頼まれたら、案を作り直す" } : {}) };
   }
   // このつながりで最初なら全体の案内から、2回目からは段階の始めか終わりだけ。何を言うかを、AIの覚えに任せない

@@ -34,8 +34,8 @@ $("#new").addEventListener("submit", e => {
   e.preventDefault(); const trouble = $("#trouble").value.trim();
   if (!trouble) { $("#trouble").focus(); return say("何に困っているかを、1文で書いてください"); }
   const material = kind === "url" ? $("#url").value.trim() : kind === "text" ? $("#text").value.trim() : image;
-  if (!material) return say({ url: "画面のURLを入れてください", text: "文章を貼ってください", image: "画像を選んでください" }[kind]);
-  go("/api/new", { trouble, kind, [kind]: material }, $("#new .pri"));
+  if (kind !== "none" && !material) return say({ url: "画面のURLを入れてください。無ければ「無い」を選べます", text: "文章を貼ってください。無ければ「無い」を選べます", image: "画像を選んでください。無ければ「無い」を選べます" }[kind]);
+  go("/api/new", { trouble, kind, ...(kind === "none" ? {} : { [kind]: material }) }, $("#new .pri"));
 });
 for (const c of cases) { const li = document.createElement("li"), b = document.createElement("button"), t = document.createElement("b"), s = document.createElement("small"); t.textContent = c.title; s.textContent = c.name; b.append(t, s); b.addEventListener("click", () => go("/api/open", { name: c.name }, b)); li.append(b); $("#cases ul").append(li); }
 $("#cases").hidden = !cases.length;

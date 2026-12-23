@@ -29,7 +29,7 @@ function intro(S, c) {
   const brief = c && latest(c, "brief")?.content, m = brief?.material ?? {}, has = brief?.quote;
   return [`できること: ${GETS}。`, `道のりは6段階: ${roadLine(S)}。`, `いま: ${lapWhere("give")}。1周では${lapPhases(S).map(([n]) => n).join("・")}段目を下書きで通り、残りは後で深める。`,
     "AIがすること: 材料を読み、下書きと案を作る（どれも仮説）。", "あなたがすること: 多くて3つの問いに選んで答え、案を1つ選ぶ。",
-    has ? `材料: 受け取っている（${brief.quote}${m.url ? `、${m.url}` : m.image ? "、画像" : m.doc ? "、文章" : ""}）。` : "最初に要る物: 困っていること1文と、材料1つ（画面のURL、画像、文章のどれか）。"].join("\n");
+    has ? `材料: 受け取っている（${brief.quote}${m.url ? `、${m.url}` : m.image ? "、画像" : m.doc ? "、文章" : m.none ? "。ほかの材料は無い" : ""}）。` : "最初に要る物: 困っていること1文と、材料1つ（画面のURL、画像、文章のどれか。無ければ、無いままでよい）。"].join("\n");
 }
 
 const DOING = { answer: "短い問いに答える", confirm: "下書きが合っているかを決める", give: "分からない所を渡す", decide: "案を触って選ぶ", recheck: "まだ使えるかを決める" };
@@ -62,7 +62,7 @@ export function sayStatus(S, c) {
 export function lapEnd(S, c) {
   if (!lapPick(c)) {
     const asks = lapAsks(c).filter(a => !a.answer).length, options = c.board.questions[0].options.map(o => o.name);
-    return `できた物: ${quoted(S.stack.playbooks[S.lap].goals.filter(k => k !== "decisions").map(S.name))}の下書きと、触れる案${options.length}個（${options.join("、")}）。\nまだ仮説: 全部。気づいた見落としの候補は「${lapOf(c).missed[0]?.text ?? ""}」。\n次: あなたが、画面で${asks ? `${asks}つの問いに答え、` : ""}案を触って1つ選ぶ。`;
+    return `できた物: ${quoted(S.stack.playbooks[S.lap].goals.filter(k => k !== "decisions").map(S.name))}の下書きと、触れる案${options.length}個（${options.join("、")}）。\nまだ仮説: 全部。気づいた見落としの候補は「${lapOf(c).missed[0]?.text ?? ""}」。\n次: あなたが、画面で${asks ? `${asks}つの問いに答え、` : ""}案を触って1つ選ぶ。選ぶと、渡せる1枚がすぐ画面に出る。ここに戻るのは、深めたいときだけでよい。`;
   }
   const s = sheetOf(S, c), next = thinOf(S, c).list[0];
   return `できた物: 渡せる1枚。選んだ案は「${s.chosen.name}」（あなたが決めた）。\nまだ仮説: ${s.guesses.slice(0, 2).map(g => g.text).join("、")}${s.guesses.length > 2 ? ` ほか${s.guesses.length - 2}` : ""}。\n次に深めるなら: ${next ? `${S.phaseOf(next.key) + 1}段目「${S.phases[S.phaseOf(next.key)].name}」の「${S.name(next.key)}」。${next.why}` : "残っていない"}`;

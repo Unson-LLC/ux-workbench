@@ -14,6 +14,7 @@
 .screen .card{display:block;width:100%;border:1px solid var(--l);border-radius:12px;padding:14px 16px;background:#fff}
 .screen .list{border:1px solid var(--l);border-radius:12px;overflow:hidden}
 .screen .row{display:flex;width:100%;align-items:center;gap:12px;min-height:52px;padding:10px 16px;background:#fff}.screen .row+.row{border-top:1px solid var(--l)}.screen .row>:first-child{flex:1}
+.screen .list>.chip,.screen .list>.btn,.screen .list>.btn2{width:100%;border-radius:0;box-shadow:none}.screen .list>*+.chip{border-top:1px solid var(--l)}
 .screen .chips{display:flex;flex-wrap:wrap;gap:8px}
 .screen .chip{min-height:42px;padding:0 16px;border-radius:21px;box-shadow:inset 0 0 0 1px #a8b0b8;background:#fff}
 .screen [aria-pressed=true]{background:color-mix(in srgb,var(--a) 12%,#fff);box-shadow:inset 0 0 0 2px var(--a);font-weight:600}

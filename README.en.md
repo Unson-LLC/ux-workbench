@@ -19,7 +19,7 @@ npx @unson/ux-workbench
 A page opens with two choices.
 
 - **Try the example.** No AI needed. Notice something overlooked, compare options you can operate, and end with one page to hand over.
-- **Start with your own topic.** Write one sentence about what is wrong and give one piece of material: a URL, an image or some text. The page then shows one line that connects your AI (Claude Code, Codex, Cursor and others) and one sentence to ask it.
+- **Start with your own topic.** Write one sentence about what is wrong and give one piece of material: a URL, an image or some text (you can start without any). The page then shows one line that connects your AI (Claude Code, Codex, Cursor and others) and one sentence to ask it.
 
 ![Three options side by side, each with what you gain, what you lose and the assumptions it rests on](docs/images/lap.png)
 

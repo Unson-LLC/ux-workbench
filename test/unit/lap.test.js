@@ -43,14 +43,16 @@ test("人の判断は書けず、人が選んだ後と、版が違うときは�
   const more = draft({ base_version: 1 }); assert.match((await ai("draft_first_lap", { ...more, questions: [...more.questions, { ...more.questions[0], text: "三つめ" }] })).error, /あと2つ/); assert.equal((await ai("draft_first_lap", { base_version: 1, questions: [more.questions[1]] })).error, undefined); assert.deepEqual((await disk()).asks.target.map(a => !!a.answer), [true, false]);
   await updateFolder(dir, c => { reviseDecisions(S, c, pickOption("way", "send"), me); return c; }); const was = await disk(); assert.match((await ai("draft_first_lap", draft({ base_version: 2 }))).error, /もう案を選んで/); assert.deepEqual(await disk(), was);
   // 1項目ずつの口からも、比べた案の説明と決定は変わらない
-  const cur = was.artifacts.decisions.versions.at(-1), put = await ai("put_artifact", { item: "decisions", base_version: cur.v, content: { view: "decisions", lap: { missed: [], options: {}, fits: {}, checks: [] } }, basis: ["x"] }); assert.equal(put.error, undefined); const now = (await disk()).artifacts.decisions.versions.at(-1).content; assert.deepEqual(now.lap, cur.content.lap); assert.equal(now.choices.pick.way, "send");
+  const cur = was.artifacts.decisions.versions.at(-1), put = await ai("put_artifact", { item: "decisions", base_version: cur.v, content: { view: "decisions", lap: { missed: [], options: {}, breaks: {}, checks: [] } }, basis: ["x"] }); assert.equal(put.error, undefined); const now = (await disk()).artifacts.decisions.versions.at(-1).content; assert.deepEqual(now.lap, cur.content.lap); assert.equal(now.choices.pick.way, "send");
 });
 
 test("弱い案と、出どころの無い数は入れず、直した所だけで送り直せる", async t => {
   const says = (edit, pattern, more) => { const d = draft(); edit(d); const bad = checkDraft(d, more); assert.ok(bad.some(b => pattern.test(b)), `${pattern}\n${bad.join("\n")}`); }; assert.deepEqual(checkDraft(draft()), []);
   says(d => { d.options[1].idea = d.options[0].idea + "。"; }, /考え方.*同じ/); says(d => { d.options[1].screens = d.options[0].screens; }, /画面がほとんど同じ/); says(d => { d.options[0].lose = "特になし"; }, /lose に/);
   says(d => { d.options[0].screens[0].html = "<p>絵だけ</p>"; }, /どこ|行けません/); says(d => { d.options[0].screens[0].html += '<button class="btn">押す</button>'; }, /何も起きない/); says(d => { d.options[0].screens[0].html += '<button data-go="nope">x</button>'; }, /行き先 nope/); says(d => { d.options[0].screens[0].html += '<img src="x" onerror="1">'; }, /<img> は使えません/); says(d => { d.options[0].screens[0].html += '<div onclick="x()">x</div>'; }, /onclick は使えません/);
-  says(d => { d.options[0].gain = "電話が30%減る"; }, /30%.*出どころ/); says(d => { d.missed[0].why = "週に12件の迷いが起きる"; }, /12件/); says(d => { d.facts[0].source = "未確認"; }, /guess/); says(d => { d.questions[0].choices.forEach(x => { x.fits = ["send"]; }); }, /合う案が同じ/);
+  says(d => { d.questions[1].choices[0].text = "分からない"; }, /ほかに、選べる答えを2つ以上/);
+  says(d => { d.questions[0].choices[1].breaks.push({ id: "soon", why: "止まる" }); }, /どの案も成り立たなくなる/);
+  says(d => { d.options[0].gain = "電話が30%減る"; }, /30%.*出どころ/); says(d => { d.missed[0].why = "週に12件の迷いが起きる"; }, /12件/); says(d => { d.facts[0].source = "未確認"; }, /guess/); says(d => { d.questions[0].choices.forEach(x => { x.breaks = [{ id: "send", why: "止まる" }]; }); }, /成り立つ案が同じ/);
   const d = draft(); d.missed[0].why = "先週の12件のうちに迷いがある"; assert.deepEqual(checkDraft(d, { grounds: "先週は12件あった" }), [], "材料にある数は書ける");
   const { ai, disk } = await lap(t), weak = draft(); weak.options[0].lose = "特になし"; const { error } = await ai("draft_first_lap", weak); assert.match(error, /直した所だけ/); assert.equal((await disk()).artifacts.target, undefined);
   assert.equal((await ai("draft_first_lap", { base_version: 0, options: [{ id: "send", lose: draft().options[0].lose }] })).error, undefined);
@@ -59,7 +61,7 @@ test("弱い案と、出どころの無い数は入れず、直した所だけ�
 test("1枚は、推測と答えの無い問いを仮説として出し、薄い順に次を勧める", async t => {
   const { dir, ai } = await lap(t); await ai("draft_first_lap", draft()); let c = (await checkCase(dir)).case; assert.equal(lapStep(c), "ask"); assert.equal(sheetOf(S, c), null); assert.equal(lapStep(c, "sheet"), "ask");
   answerAsk(S, c, "target", "q1", "迎えの直前", me); answerAsk(S, c, "target", "q2", "分からない", me); reviseDecisions(S, c, pickOption("way", "send"), me); assert.equal(lapStep(c), "sheet");
-  let s = sheetOf(S, c); assert.equal(s.chosen.id, "send"); assert.equal(s.rest.length, 1); assert.equal(s.guesses[0].key, true); assert.ok(s.guesses.some(g => g.note === "あなたも分からない")); assert.ok(s.guesses.some(g => /AIの下書き/.test(g.note))); assert.equal(s.against.length, 1); assert.match(sheetText(s), /## まだ仮説のこと/);
+  let s = sheetOf(S, c); assert.equal(s.chosen.id, "send"); assert.equal(s.rest.length, 1); assert.equal(s.guesses[0].key, true); assert.ok(s.guesses.some(g => g.note === "頼んだ人も、まだ分からない")); assert.ok(s.guesses.some(g => /AIの下書き/.test(g.note))); assert.equal(s.against.length, 1); assert.match(sheetText(s), /## まだ仮説のこと/); assert.match(sheetText(s), /先生が見る前に着く/);
   assert.deepEqual(thinOf(S, c).list.slice(0, 2).map(x => x.key), ["evidence", "target"]);
   // 項目に「合っている」を付けても、推測は推測のまま
   c = clone(c); judge(c, "evidence", "read", "", me); judge(c, "target", "read", "", me); s = sheetOf(S, c); assert.ok(s.guesses.some(g => g.key)); assert.ok(!s.guesses.some(g => /AIの下書き/.test(g.note))); assert.equal(thinOf(S, c).list[0].key, "evidence");

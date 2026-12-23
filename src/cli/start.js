@@ -34,7 +34,8 @@ export async function newCase(parent, { trouble, kind, url, text, image } = {}) 
   } else if (kind === "image") {
     const [, type, data] = /^data:([\w/+-]+);base64,([A-Za-z0-9+/=]+)$/.exec(String(image ?? "")) ?? []; if (!IMAGE[type]) throw refuse("invalid", "png、jpg、webp の画像を選んでください");
     const name = `material.${IMAGE[type]}`; body = [`assets/${name}`, Buffer.from(data, "base64")]; material = { image: name };
-  } else throw refuse("invalid", "材料を1つ選んでください");
+  } else if (kind === "none") material = { none: true };
+  else throw refuse("invalid", "材料を1つ選んでください");
   const dir = join(parent, freeName(parent));
   await initCase(dir, { title: cut(said, 24), routes: ["first-lap"] });
   if (body) await writeFile(join(dir, body[0]), body[1]);
