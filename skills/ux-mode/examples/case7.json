@@ -1,0 +1,9 @@
+{
+  "routes": [
+    "touch-up"
+  ],
+  "valid": [
+    "surface",
+    "scope"
+  ]
+}

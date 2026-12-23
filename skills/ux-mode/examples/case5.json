@@ -1,0 +1,10 @@
+{
+  "routes": [
+    "prototype"
+  ],
+  "valid": [
+    "question",
+    "decisions",
+    "content"
+  ]
+}

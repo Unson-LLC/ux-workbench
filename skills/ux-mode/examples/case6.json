@@ -1,0 +1,34 @@
+{
+  "routes": [
+    "redesign"
+  ],
+  "valid": [
+    "flow",
+    "ia",
+    "tokens",
+    "rules",
+    "target",
+    "work",
+    "authority"
+  ],
+  "changed": [
+    "rules"
+  ],
+  "depends": {
+    "work": [
+      "rules"
+    ],
+    "authority": [
+      "work"
+    ],
+    "flow": [
+      "authority",
+      "ia"
+    ]
+  },
+  "extra": {
+    "flow": [
+      "authority"
+    ]
+  }
+}

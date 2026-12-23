@@ -1,0 +1,11 @@
+{
+  "routes": [
+    "redesign"
+  ],
+  "valid": [
+    "flow",
+    "tokens",
+    "decisions",
+    "content"
+  ]
+}

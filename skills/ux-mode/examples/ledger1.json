@@ -1,0 +1,22 @@
+{
+  "sources": [
+    {"kind": "answers", "ref": "店主の答え D-1〜D-3（架空）", "ids": ["D-1", "D-2", "D-3"]},
+    {"kind": "requirements", "ref": "予約の変更の要件（架空）", "ids": []},
+    {"kind": "field", "ref": "予約台帳 40 件（架空）", "ids": []},
+    {"kind": "previous", "none_reason": "最初の試作なので、前の版はない"}
+  ],
+  "decisions": [
+    {"id": "D-1", "text": "お客さんが自分で日時を変えられる", "source": "D-1", "status": "kept", "where": "予約の画面・日時を選ぶ画面"},
+    {"id": "D-2", "text": "変えた後に、店からひとこと送れる", "source": "D-2", "status": "later", "reason": "店の返事の画面をまだ作っていない", "tried": "要件と画面の一覧を見て、返事の画面が無いことを確かめた"},
+    {"id": "D-3", "text": "代車の予約も一緒に動かす", "source": "D-3", "status": "dropped", "reason": "代車は店頭で決める", "approval": "D-3 への店主の答え"}
+  ],
+  "content": [
+    {"kind": "予約", "basis": "予約台帳の件数", "real": 40, "shown": 40, "with_media": 38, "media_reason": "2 件は電話だけの相談で、自転車の写真がない"}
+  ],
+  "name": {"label": "整備の予約", "scope": ["点検", "修理", "部品の取り寄せ"], "covers": ["点検", "修理", "部品の取り寄せ"]},
+  "coverage_none_reason": "判断の分かれる一点だけの試作で、流れと対象の設計はまだ",
+  "fixed_values": {"ref": "試作 v1 の画面とコード全部", "values": [
+    {"value": "作業の種類 3 つ（点検・修理・部品の取り寄せ）", "found_in": "一覧の絞り込み", "set_by": ["店主"], "where": "作業の設定画面（未作成）"},
+    {"value": true, "found_in": "予約の画面の「前日に知らせる」の最初の値", "fixed_reason": "忘れて来ない人が困るので、いつも入れておく"}
+  ]}
+}

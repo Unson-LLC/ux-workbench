@@ -4,3 +4,4 @@ playwright-report/
 *.local.html
 .DS_Store
 .private-terms
+__pycache__/
