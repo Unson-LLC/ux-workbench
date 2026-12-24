@@ -303,7 +303,14 @@ function start(data) {
     if (key === "all") frame(0, 0, L.width, L.height);
     else if (key === "up") frame(0, L.up.y - 130, L.up.w, L.up.h + 170);
     else if (key === "down") frame(L.down.x, L.down.y - 190, L.down.w, L.down.h + 250);
-    else if (key === "res") focus(B.x, B.y, B.w, B.h, 90, connections(index, S).length ? 240 : 110, data.result.screens.some(s => isWide(frameOf(s.frame))));
+    else if (key === "res") {
+      const checks = $("#uxw-checks"), found = connections(index, S).length;
+      const near = () => focus(B.x, B.y, B.w, B.h, 90, found ? Math.max(240, 100 + checks.offsetHeight) : 110, data.result.screens.some(s => isWide(frameOf(s.frame))));
+      checks.style.width = "";
+      near();
+      // 確認欄が画面の右へはみ出すときだけ、結果の列と同じ幅に折り返し、伸びた高さで寄せ直す
+      if (found && (B.x + checks.offsetWidth) * cam.z + cam.x > innerWidth) { checks.style.width = B.w + "px"; near(); }
+    }
     else if (narrow()) focus(P[sel].x - 6, P[sel].y, P[sel].w + 12, P[sel].h, 100, 230, true);
     else if (key === "fact" || key === "scope") column(B, P[sel]);
     else {

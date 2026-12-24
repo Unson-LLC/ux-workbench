@@ -33,6 +33,24 @@ for (const [size, viewport] of Object.entries(SIZES)) for (const id of ["bike-sh
   });
 }
 
+for (const viewport of [{ width: 390, height: 844 }, { width: 768, height: 1024 }, { width: 1280, height: 720 }]) test(`${viewport.width}px: 食い違いの確認が出ても、結果に寄ると確認欄が画面に収まる`, async ({ page, site }) => {
+  await page.setViewportSize(viewport);
+  await page.goto(`${site.url}/my-case`);
+  // 狭い画面では、画面の端にある案は押すと同時に寄って動く。先にその案へ移ってから押す
+  await place(page, "sort"); if (viewport.width <= 760) await page.locator('#uxw-step [data-go="1"]').click();
+  await page.locator('[data-pick="sort.suggest"]').click();
+  await expect(page.locator('[data-pick="sort.suggest"]')).toHaveText("決定を取り消す");
+  await place(page, "input"); await page.locator('[data-pick="input.words"]').click();
+  await place(page, "res");
+  await expect(page.locator("#uxw-checks li").first()).toBeVisible();
+  await page.waitForTimeout(400);
+  const r = await page.locator("#uxw-checks").evaluate(e => { const b = e.getBoundingClientRect(); return { left: b.left, right: b.right, top: b.top, bottom: b.bottom }; });
+  expect(r.left).toBeGreaterThanOrEqual(-1);
+  expect(r.top).toBeGreaterThanOrEqual(-1);
+  expect(r.right).toBeLessThanOrEqual(viewport.width + 1);
+  expect(r.bottom).toBeLessThanOrEqual(viewport.height + 1);
+});
+
 test("案の画面を、最後まで操作できる", async ({ page, site }) => {
   await page.goto(`${site.url}/bike-shop`);
   await place(page, "pick");

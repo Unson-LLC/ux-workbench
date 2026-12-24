@@ -51,6 +51,21 @@ test("case.json の誤りを見つける", async () => {
   for (const v of [null, [], 1, {}]) assert.ok(checkData(v).errors.length);
 });
 
+test("case.json が JSON として読めても、オブジェクトでなければ検査で止める", async t => {
+  const dir = await temp(t), out = join(dir, "out.html");
+  await cp(join(root, "test/cases-0.1/library-desk"), dir, { recursive: true });
+  for (const text of ["null", "[]", "1", '"x"', "true"]) {
+    await writeFile(join(dir, "case.json"), text);
+    const r = await checkCase(dir);
+    assert.ok(r.errors.some(e => /オブジェクトが要ります/.test(e)), text);
+    assert.equal(r.case, null, text);
+    assert.equal(cli("check", dir).status, 1, text);
+    const b = cli("build", dir, "-o", out);
+    assert.equal(b.status, 1, text);
+    assert.doesNotMatch(b.stderr, /TypeError|Cannot read/, text);
+  }
+});
+
 test("画面コードと見た目の約束を見る", () => {
   const define = "UXWorkbench.defineScreen({});\n";
   assert.deepEqual(checkScreen(define).errors, []);

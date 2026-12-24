@@ -255,11 +255,12 @@ export function checkWorkbench(S, data, { assets = [], board = null } = {}) {
 export async function checkCase(dir) {
   const errors = [], warnings = [], files = {};
   const take = r => { errors.push(...r.errors); warnings.push(...r.warnings); }, readIn = async name => { try { files[name] = await readFile(join(dir, name), "utf8"); } catch { /* 無いことは、要るかどうかを決めてから知らせる */ } };
-  const parse = name => { try { return JSON.parse(files[name]); } catch (e) { errors.push(`${name}: JSONとして読めません（${e.message}）`); return null; } };
+  // 読めなかったときは undefined。null は正しく読めた値なので、checkData に渡して止める
+  const parse = name => { try { return JSON.parse(files[name]); } catch (e) { errors.push(`${name}: JSONとして読めません（${e.message}）`); return undefined; } };
   await Promise.all(["case.json", "board.json", "screen.js", "screen.css"].map(readIn));
   const need = names => names.forEach(name => { if (files[name] === undefined) errors.push(`${name} がありません`); });
   need(["case.json"]);
-  let data = files["case.json"] === undefined ? null : parse("case.json");
+  let data = files["case.json"] === undefined ? undefined : parse("case.json");
   const screens = board => {
     need(["screen.js", "screen.css"]);
     if (files["screen.js"] !== undefined) {
@@ -269,7 +270,7 @@ export async function checkCase(dir) {
     if (files["screen.css"] !== undefined) take(checkStyle(files["screen.css"]));
   };
   if (data?.schema !== WORKBENCH_SCHEMA) {
-    if (data !== null) take(checkData(data));
+    if (data !== undefined) take(checkData(data));
     screens(data);
     return { errors, warnings, case: errors.length ? null : data, files };
   }
