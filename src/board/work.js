@@ -215,13 +215,18 @@ export function keepAsIs(c, key) {
   delete cur.rejected;
 }
 export const emptyChoices = () => Object.fromEntries(DECISION_PARTS.map(p => [p, {}]));
+/** 決定の「確かめ方」の注記。 */
+export const NOT_CHOSEN = "案を並べただけ。まだ選んでいない";
+const CHOSEN = "人が選んだ", hasPick = choices => Object.keys(choices?.pick ?? {}).length > 0;
 /** 決定を変える。下流がいまの版を使っていれば、新しい版にする。 */
 export function reviseDecisions(S, c, edit, by) {
   const cur = latest(c, "decisions"), next = clone(cur.content);
   next.choices = { ...emptyChoices(), ...next.choices };
   edit(next.choices);
-  if (usedBy(c, "decisions", cur.v)) addVersion(S, c, "decisions", { content: next, by, state: "Verified", basis: cur.basis, overturn: cur.overturn, open: cur.open, check: "人が選んだ", inputs: Object.fromEntries(Object.keys(cur.inputs ?? {}).map(a => [a, latest(c, a)?.v ?? 0])) });
-  else Object.assign(cur, { content: next, by, state: "Verified" });
+  // 選んだ物があるかで決める。取り消して1つも無くなったら、「人が選んだ」を残さない
+  const check = hasPick(next.choices) ? CHOSEN : hasPick(cur.content.choices) || cur.check === CHOSEN ? NOT_CHOSEN : cur.check;
+  if (usedBy(c, "decisions", cur.v)) addVersion(S, c, "decisions", { content: next, by, state: "Verified", basis: cur.basis, overturn: cur.overturn, open: cur.open, check, inputs: Object.fromEntries(Object.keys(cur.inputs ?? {}).map(a => [a, latest(c, a)?.v ?? 0])) });
+  else Object.assign(cur, { content: next, by, state: "Verified", check });
 }
 /** 決定そのものは変えずに、案へのメモや依頼を残す。下流は古くならない。 */
 export function noteDecisions(c, edit) { const { content } = latest(c, "decisions"); content.choices = { ...emptyChoices(), ...content.choices }; edit(content.choices); }

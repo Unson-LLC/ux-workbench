@@ -1,6 +1,6 @@
 // 入口から1枚まで。人の役を画面で、AIの役をMCPの道具でする。
 import { test as base, expect } from "@playwright/test";
-import { mkdtemp, readFile, readdir, rm } from "node:fs/promises";
+import { cp, mkdtemp, readFile, readdir, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { startPage } from "../../src/cli/start.js";
@@ -23,6 +23,14 @@ test("1280×800: 案の画面を下まで見ながら選べて、答えで崩れ
   await f.locator('[data-opt="send"] [data-value="17:00"]').click(); await f.locator('[data-opt="send"] [data-go="sent"]').click(); await expect(f.locator('[data-opt="send"] .big')).toHaveText("17:00 に変更");
   await f.locator('[data-opt="soon"] [data-do=lap-pick]').click(); await expect(f.locator(".sh-g li", { hasText: "先生は、夕方でも" })).toContainText("頼んだ人は「手が空いたときだけ」と答えた。現場ではまだ確かめていない"); await expect(f.locator(".sh-g li", { hasText: "先生は、夕方でも" }).locator(".is-key")).toHaveCount(0);
   const tops = await f.locator(".sh-w li b").evaluateAll(l => l.map(e => e.getBoundingClientRect().top)); expect(new Set(tops).size).toBe(1);
+});
+
+test("選ぶと、案件と画面の「確かめ方」が「人が選んだ」になり、元に戻すか取り消すと残らない", async ({ page, entry: { parent, f } }) => {
+  const NOT_YET = "案を並べただけ。まだ選んでいない", dir = join(parent, "ux-case"), kept = async () => { const { check, content } = JSON.parse(await readFile(join(dir, "case.json"), "utf8")).artifacts.decisions.versions.at(-1); return [content.choices.pick.way ?? null, check]; };
+  await cp(new URL("../../examples/pickup-change", import.meta.url), dir, { recursive: true }); await page.reload(); await page.locator("#cases button").click(); await f.locator("[data-do=lap-answer]").click(); expect(await kept()).toEqual([null, NOT_YET]);
+  await f.locator('[data-opt="soon"] [data-do=lap-pick]').click(); await expect.poll(kept).toEqual(["soon", "人が選んだ"]); await f.locator("#b-case").click(); await f.locator("#pop [data-do=undo]").click(); await expect.poll(kept).toEqual([null, NOT_YET]);
+  await f.locator("[data-do=lap-answer]").click(); await f.locator('[data-opt="soon"] [data-do=lap-pick]').click(); await expect.poll(kept).toEqual(["soon", "人が選んだ"]); await f.locator("[data-view=map]").click(); await f.locator('[data-art="decisions"]').click(); await expect(f.locator("#stage .ins")).toContainText("人が選んだ"); await expect(f.locator("#stage .ins")).not.toContainText("まだ選んでいない");
+  await f.locator('[data-tab="way"]').click(); await f.locator('[data-opt="way.soon"] [data-do=pick]').click(); await expect.poll(kept).toEqual([null, NOT_YET]); await expect(f.locator("#stage .ins")).toContainText(NOT_YET);
 });
 
 for (const [width, height] of [[1440, 900], [390, 844]]) {
