@@ -1,6 +1,6 @@
 {
   "name": "@unson/ux-workbench",
-  "version": "0.4.2",
+  "version": "0.4.3",
   "description": "Walk the whole UX process as one road with your AI: it drafts the artifacts over MCP, you check, answer and choose on screen.",
   "type": "module",
   "license": "MIT",
