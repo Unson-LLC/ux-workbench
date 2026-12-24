@@ -88,7 +88,7 @@ button:disabled{cursor:default}
 #uxw-checks li::before{content:"!";display:inline-block;width:1.1em;text-indent:0;font-weight:700}
 .uxw-opt,.uxw-q,#uxw-wires{transition:opacity .25s}
 .is-focus [data-b]:not(.is-here),.is-focus .uxw-q:not(.is-here){opacity:.13}.is-focus #uxw-wires{opacity:.35}
-.is-far #uxw-checks{display:none}
+.is-far #uxw-checks{visibility:hidden}
 
 /* 道具の操作部 */
 .uxw-bar{position:fixed;z-index:20;background:var(--uxw-paper);border-radius:12px;box-shadow:0 0 0 1px rgba(20,28,38,.1),0 8px 24px -14px rgba(20,28,38,.4);display:flex;align-items:center}
