@@ -1,7 +1,7 @@
 // 「まず1周」の下書きを、1回でまとめて入れる。依頼、事実、いまの画面、目的、問い、触れる案を、どれも仮説として置く。
 // 案の質（考え方が違うか、触れるか、失うことが書いてあるか）と、出どころの無い数を、入れる前に見る。AIのコードは受け取らない。
 import { readFileSync } from "node:fs";
-import { WORKBENCH_SCHEMA, addAsks, addVersion, clone, decisionsOf, latest } from "../board/work.js";
+import { NOT_CHOSEN, WORKBENCH_SCHEMA, addAsks, addVersion, clone, decisionsOf, latest } from "../board/work.js";
 import { LAP_ITEM, LAP_QUESTION, lapOf } from "../board/lap.js";
 import { refuse } from "./folder.js";
 
@@ -213,6 +213,6 @@ export function putDraft(S, c, d, { who, assets = [], materialText = "" }) {
   // 前に聞いた答えは、同じ番号で同じ文の事実にだけ結び付けておく
   const same = id => { const f = d.facts.find(x => x.id === id); return !!f && f.text === before.find(x => x.id === id)?.text; };
   const about = { ...Object.fromEntries(Object.entries(old?.about ?? {}).filter(([id]) => told.some(a => a.id === id)).map(([id, l]) => [id, l.filter(same)])), ...Object.fromEntries(asks.map(a => [a.id, d.questions.find(q => q.text === a.text).about ?? []])) };
-  addVersion(S, c, "decisions", { ...note, state: "Unknown", content: { view: "decisions", choices: { pick: {} }, lap: { missed: d.missed, options: Object.fromEntries(d.options.map(({ id, idea, gain, lose, needs = [] }) => [id, { idea, gain, lose, needs }])), breaks, about, checks: d.checks } }, inputs: { evidence: latest(c, "evidence").v, target: latest(c, "target").v }, basis: sources, overturn: ["頼っている仮説が外れる"], check: "案を並べただけ。まだ選んでいない" });
+  addVersion(S, c, "decisions", { ...note, state: "Unknown", content: { view: "decisions", choices: { pick: {} }, lap: { missed: d.missed, options: Object.fromEntries(d.options.map(({ id, idea, gain, lose, needs = [] }) => [id, { idea, gain, lose, needs }])), breaks, about, checks: d.checks } }, inputs: { evidence: latest(c, "evidence").v, target: latest(c, "target").v }, basis: sources, overturn: ["頼っている仮説が外れる"], check: NOT_CHOSEN });
   return filesOf(c, d);
 }

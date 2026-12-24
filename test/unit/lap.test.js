@@ -1,7 +1,7 @@
 // まず1周。まとめて下書きする道具でも、人の判断を書かない。弱い案と、出どころの無い数は入れない。1枚は仮説を隠さない。
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { mkdtemp, readFile, readdir, rm } from "node:fs/promises";
+import { cp, mkdtemp, readFile, readdir, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -14,7 +14,7 @@ import { checkDraft } from "../../src/cli/draft.js";
 import { updateFolder } from "../../src/cli/folder.js";
 import { lapEnd } from "../../src/cli/guide.js";
 import { putTag, readTag } from "../../src/cli/presence.js";
-import { addVersion, answerAsk, clone, judge, latest, pickOption, reviseDecisions, review } from "../../src/board/work.js";
+import { addVersion, answerAsk, applyWork, clone, judge, latest, pickOption, reviseDecisions, review, workOf } from "../../src/board/work.js";
 import { loadStack } from "../../src/board/stack.js";
 import { lapStep, sheetOf, sheetText, thinOf } from "../../src/board/lap.js";
 import { draft, trouble } from "../lap-draft.js";
@@ -79,6 +79,29 @@ test("頼んだ人が答えた推測は、答えとして出し、確かめた�
   c.asks.target.find(a => a.id === "q2").answer.text = "見られる"; assert.deepEqual([about().key, about().told, about().note], [undefined, true, "頼んだ人は「見られる」と答えた。現場ではまだ確かめていない"]); assert.match(sheetText(sheetOf(S, c)), /現場ではまだ確かめていない/);
   const mid = clone(c); reviseDecisions(S, mid, x => { x.pick = {}; }, me); assert.match(lapEnd(S, mid), /まだ仮説: 全部（推測のうち1件は、頼んだ人の答えがある。現場ではまだ確かめていない）/);
   assert.equal(latest(c, "evidence").content.facts[1].kind, "guess"); assert.match(thinOf(S, c).list.find(x => x.key === "evidence").why, /1件は、頼んだ人の答えだけ/); assert.match(lapEnd(S, c), /現場では確かめていない物: 1件/); assert.ok(!/まだ仮説:.*自分の電話/.test(lapEnd(S, c)));
+});
+
+test("案を選ぶと「確かめ方」の注記も変わり、取り消すと「人が選んだ」が残らない", async t => {
+  const NOT_YET = "案を並べただけ。まだ選んでいない", dir = await mkdtemp(join(tmpdir(), "uxw-lap-")); t.after(() => rm(dir, { recursive: true, force: true })); await cp(join(root, "examples/pickup-change"), dir, { recursive: true });
+  const c = (await checkCase(dir)).case, now = () => latest(c, "decisions"), pick = option => reviseDecisions(S, c, pickOption("way", option), me); assert.equal(now().check, NOT_YET); assert.deepEqual(now().content.choices.pick, {});
+  // 下流が使っていない版は、その場で書き換わる
+  const v = now().v; pick("soon"); assert.deepEqual([now().v, now().state, now().content.choices.pick.way, now().check], [v, "Verified", "soon", "人が選んだ"]);
+  pick("send"); assert.equal(now().check, "人が選んだ"); pick("send"); assert.deepEqual(now().content.choices.pick, {}); assert.equal(now().check, NOT_YET);
+  // 選ばずに範囲だけを変えても、選んだことにしない
+  reviseDecisions(S, c, x => { x.scope.main = true; }, me); assert.equal(now().check, NOT_YET);
+  // 下流が使っている版は、新しい版になる。前の版の注記は変えない
+  pick("soon"); addVersion(S, c, "mock", { content: { view: "markdown", text: "画面" }, by: me, inputs: { decisions: now().v } }); pick("soon"); assert.deepEqual([now().v, now().check], [v + 1, NOT_YET]); assert.equal(c.artifacts.decisions.versions.at(-2).check, "人が選んだ");
+  addVersion(S, c, "mock", { content: { view: "markdown", text: "画面" }, by: me, inputs: { decisions: now().v } }); pick("agree"); assert.deepEqual([now().v, now().check], [v + 2, "人が選んだ"]);
+});
+
+test("画面から届いた選択と取り消しも、案件の注記に出る。前の道具で残った注記は、開くだけでは変えない", async t => {
+  const dir = await mkdtemp(join(tmpdir(), "uxw-lap-")), file = join(dir, "case.json"); t.after(() => rm(dir, { recursive: true, force: true })); await cp(join(root, "examples/pickup-change"), dir, { recursive: true });
+  const base = (await checkCase(dir)).case, chosen = clone(base), send = (from, to) => applyWork(S, clone(from), workOf(from, to), me).case; reviseDecisions(S, chosen, pickOption("way", "soon"), me);
+  const saved = send(base, chosen); assert.equal(latest(saved, "decisions").check, "人が選んだ"); assert.equal(latest(send(saved, base), "decisions").check, "案を並べただけ。まだ選んでいない");
+  // 0.4.1 までの道具が残した形: 選んであるのに、注記は並べただけのまま
+  const old = clone(chosen); latest(old, "decisions").check = "案を並べただけ。まだ選んでいない"; delete old.board; await writeFile(file, JSON.stringify(old, null, 1)); const before = await readFile(file, "utf8");
+  const opened = await checkCase(dir); assert.deepEqual(opened.errors, []); const text = sheetText(sheetOf(S, opened.case)); assert.match(text, /選んだ案: 着く前に知らせる/); assert.ok(!text.includes("まだ選んでいない")); await buildCase(dir); const s = await serveCase(dir, 0); await fetch(s.url); await s.close(); assert.equal(await readFile(file, "utf8"), before);
+  reviseDecisions(S, opened.case, pickOption("way", "send"), me); assert.equal(latest(opened.case, "decisions").check, "人が選んだ");
 });
 
 test("つなぎ方は1行で、AIがいる間だけ札が出る。画面が開いていれば同じURLを返す", async t => {
